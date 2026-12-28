@@ -27,6 +27,11 @@ HARFBUZZ_VERSION=${HARFBUZZ_VERSION:-10.1.0}
 FRIBIDI_VERSION=${FRIBIDI_VERSION:-1.0.16}
 LIBASS_VERSION=${LIBASS_VERSION:-0.17.5}       # confirmed current (June 2026)
 X264_COMMIT=${X264_COMMIT:-}                   # empty = tip of stable branch
+LAME_VERSION=${LAME_VERSION:-3.100}            # MP3 encoder
+OGG_VERSION=${OGG_VERSION:-1.3.5}
+VORBIS_VERSION=${VORBIS_VERSION:-1.3.7}
+OPUS_VERSION=${OPUS_VERSION:-1.5.2}
+VPX_VERSION=${VPX_VERSION:-1.15.0}              # VP8 and VP9 encoders
 ANDROID_API=${ANDROID_API:-24}
 ABIS=${ABIS:-"arm64-v8a armeabi-v7a"}
 NDK=${ANDROID_NDK_HOME:?set ANDROID_NDK_HOME to the NDK r27c path}
@@ -205,6 +210,79 @@ build_x264() {
     make -j"$JOBS" && make install )
 }
 
+build_lame() {
+  say "lame $LAME_VERSION"
+  fetch "https://downloads.sourceforge.net/project/lame/lame/$LAME_VERSION/lame-$LAME_VERSION.tar.gz" "lame.tar.gz"
+  untar lame.tar.gz "lame-$LAME_VERSION"
+  ( cd "$SRC/lame-$LAME_VERSION"
+    ./configure --host="$TRIPLE" --prefix="$PREFIX" --disable-shared --enable-static \
+      --disable-frontend --disable-gtktest --with-pic \
+      CC="$CC" AR="$AR" RANLIB="$RANLIB" \
+      CFLAGS="$COMMON_CFLAGS $ABI_FLAGS" LDFLAGS="$PAGE_FLAGS" \
+      || { echo "--- lame config.log tail ---"; tail -30 config.log; exit 1; }
+    make -j"$JOBS" && make install )
+}
+
+build_libogg() {
+  say "libogg $OGG_VERSION"
+  fetch "https://downloads.xiph.org/releases/ogg/libogg-$OGG_VERSION.tar.gz" "libogg.tar.gz"
+  untar libogg.tar.gz "libogg-$OGG_VERSION"
+  ( cd "$SRC/libogg-$OGG_VERSION"
+    ./configure --host="$TRIPLE" --prefix="$PREFIX" --disable-shared --enable-static --with-pic \
+      CC="$CC" AR="$AR" RANLIB="$RANLIB" \
+      CFLAGS="$COMMON_CFLAGS $ABI_FLAGS" LDFLAGS="$PAGE_FLAGS" \
+      || { echo "--- libogg config.log tail ---"; tail -30 config.log; exit 1; }
+    make -j"$JOBS" && make install )
+}
+
+build_libvorbis() {
+  say "libvorbis $VORBIS_VERSION"
+  fetch "https://downloads.xiph.org/releases/vorbis/libvorbis-$VORBIS_VERSION.tar.gz" "libvorbis.tar.gz"
+  untar libvorbis.tar.gz "libvorbis-$VORBIS_VERSION"
+  ( cd "$SRC/libvorbis-$VORBIS_VERSION"
+    PKG_CONFIG_PATH="$PREFIX/lib/pkgconfig" \
+    ./configure --host="$TRIPLE" --prefix="$PREFIX" --disable-shared --enable-static --with-pic \
+      --with-ogg="$PREFIX" \
+      CC="$CC" AR="$AR" RANLIB="$RANLIB" \
+      CFLAGS="$COMMON_CFLAGS $ABI_FLAGS" LDFLAGS="$PAGE_FLAGS" \
+      || { echo "--- libvorbis config.log tail ---"; tail -30 config.log; exit 1; }
+    make -j"$JOBS" && make install )
+}
+
+build_libopus() {
+  say "libopus $OPUS_VERSION"
+  fetch "https://downloads.xiph.org/releases/opus/opus-$OPUS_VERSION.tar.gz" "opus.tar.gz"
+  untar opus.tar.gz "opus-$OPUS_VERSION"
+  ( cd "$SRC/opus-$OPUS_VERSION"
+    ./configure --host="$TRIPLE" --prefix="$PREFIX" --disable-shared --enable-static --with-pic \
+      --disable-extra-programs --disable-doc \
+      CC="$CC" AR="$AR" RANLIB="$RANLIB" \
+      CFLAGS="$COMMON_CFLAGS $ABI_FLAGS" LDFLAGS="$PAGE_FLAGS" \
+      || { echo "--- libopus config.log tail ---"; tail -30 config.log; exit 1; }
+    make -j"$JOBS" && make install )
+}
+
+build_libvpx() {
+  say "libvpx $VPX_VERSION"
+  fetch "https://github.com/webmproject/libvpx/archive/refs/tags/v$VPX_VERSION.tar.gz" "libvpx.tar.gz"
+  untar libvpx.tar.gz "libvpx-$VPX_VERSION"
+  local target
+  case "$ARCH" in
+    aarch64) target=arm64-android-gcc ;;
+    arm)     target=armv7-android-gcc ;;
+    *) echo "no libvpx target for $ARCH" >&2; exit 1 ;;
+  esac
+  ( cd "$SRC/libvpx-$VPX_VERSION"
+    CROSS="$TOOLCHAIN/bin/llvm-" \
+    ./configure --target="$target" --prefix="$PREFIX" --libc="$SYSROOT" \
+      --disable-shared --enable-static --disable-examples --disable-tools \
+      --disable-docs --disable-unit-tests --disable-decode-perf-tests \
+      --disable-encode-perf-tests \
+      --extra-cflags="$COMMON_CFLAGS $ABI_FLAGS" --extra-ldflags="$PAGE_FLAGS" \
+      || { echo "--- libvpx config.log tail ---"; tail -40 config.log; exit 1; }
+    make -j"$JOBS" && make install )
+}
+
 build_ffmpeg() {
   say "ffmpeg $FFMPEG_VERSION"
   fetch "https://ffmpeg.org/releases/ffmpeg-$FFMPEG_VERSION.tar.xz" "ffmpeg.tar.xz"
@@ -216,7 +294,8 @@ build_ffmpeg() {
       --sysroot="$SYSROOT" --enable-cross-compile \
       --pkg-config-flags=--static --pkgconfigdir=$PREFIX/lib/pkgconfig \
       --enable-gpl --enable-version3 \
-      --enable-libx264 \
+      --enable-libx264 --enable-libmp3lame --enable-libopus --enable-libvorbis \
+      --enable-libvpx \
       --enable-libass --enable-libfreetype --enable-libfontconfig \
       --enable-libharfbuzz --enable-libfribidi \
       --enable-ffmpeg --enable-ffprobe --disable-ffplay \
@@ -249,7 +328,7 @@ sizes() {
     echo "abi $ABI"
     for lib in libavcodec.a libavformat.a libavfilter.a libavutil.a libswscale.a libswresample.a \
                libass.a libharfbuzz.a libfreetype.a libfontconfig.a libfribidi.a \
-               libx264.a libexpat.a; do
+               libx264.a libexpat.a libmp3lame.a libopus.a libvorbis.a libvorbisenc.a libogg.a libvpx.a; do
       f=$(find "$PREFIX/lib" -maxdepth 1 -name "$lib" | head -1)
       [ -n "$f" ] && printf '  %-18s %8.2f MB\n' "$lib" "$(stat -c%s "$f" | awk '{print $1/1048576}')"
     done
@@ -272,6 +351,11 @@ main() {
     build_fribidi
     build_libass
     build_x264
+    build_lame
+    build_libogg
+    build_libvorbis
+    build_libopus
+    build_libvpx
     build_ffmpeg
     copy_binaries
     sizes
