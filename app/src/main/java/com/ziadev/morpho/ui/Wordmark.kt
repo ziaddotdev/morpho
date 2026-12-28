@@ -140,12 +140,15 @@ fun SplashScreen() {
         if (isArabicLocale()) {
             WordmarkArabic(height = screenWidth * (ARABIC_SPLASH_WIDTH / ARABIC_ASPECT), color = Color(0xFFFBFAF7))
         } else {
-            WordmarkShifted(size = screenWidth * LATIN_SPLASH_WIDTH, color = Color(0xFFFBFAF7))
+            WordmarkShifted(size = screenWidth * (LATIN_SPLASH_WIDTH / LATIN_ADVANCE), color = Color(0xFFFBFAF7))
         }
     }
 }
 
 /** How much of the screen width the mark takes on the splash. */
-private const val ARABIC_SPLASH_WIDTH = 0.68f
-private const val LATIN_SPLASH_WIDTH = 0.58f
+private const val ARABIC_SPLASH_WIDTH = 1.00f
+private const val LATIN_SPLASH_WIDTH = 0.85f
+/** The Arabic drawable is 2476 wide by 1091 tall. */
 private const val ARABIC_ASPECT = 2.269f
+/** "morpho" set in Inter SemiBold with tight tracking runs about 2.9x its font size. */
+private const val LATIN_ADVANCE = 2.9f

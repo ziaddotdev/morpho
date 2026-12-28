@@ -152,7 +152,10 @@ fun isArabicLocale(): Boolean {
     return when (Prefs.language(context)) {
         "ar" -> true
         "en" -> false
-        else -> context.resources.configuration.locales.get(0)?.language == "ar"
+        // Following the phone: the wrapped resources are the first source, the process
+        // default the second, so a stale configuration cannot flip the splash to Latin.
+        else -> context.resources.configuration.locales.get(0)?.language == "ar" ||
+            java.util.Locale.getDefault().language == "ar"
     }
 }
 
