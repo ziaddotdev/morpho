@@ -190,23 +190,17 @@ build_x265() {
   local dir
   dir=$(find "$SRC" -maxdepth 1 -type d -name 'multicoreware-x265_git-*' | head -1)
   [ -n "$dir" ] || { echo "x265 source dir not found"; exit 1; }
-  # x265's armv7 assembly does not build against the NDK's clang for 32-bit ARM, so it is off for
-  # that ABI only. arm64 keeps its assembly.
-  local assembly=ON
-  [ "$ABI" = "armeabi-v7a" ] && assembly=OFF
-  if [ "$assembly" = "ON" ]; then
-    # x265 4.1 asks the assembler for -mcpu=armv8-a. That is an architecture name, not a CPU, and
-    # the NDK's clang refuses it for aarch64 ("unknown target CPU 'armv8-a'"). -march is the flag
-    # clang wants for an architecture. Scoped to this source tree, after extraction.
-    grep -rl -- '-mcpu=armv8-a' "$dir" 2>/dev/null | while read -r f; do
-      sed -i 's/-mcpu=armv8-a/-march=armv8-a/g' "$f"
-    done || true
-  fi
+  # x265 4.1's arm assembly does not assemble with the NDK's clang: its .S files ask for
+  # -mcpu=armv8-a, which clang reads as a CPU name and rejects for aarch64 ("unknown target CPU
+  # 'armv8-a'"), and pinning CMAKE_ASM_COMPILER to the NDK wrapper did not move it off the host
+  # x86 assembler. Two attempts spent; assembly is off for both ABIs so the build can finish.
+  # Consequence: x265 here is the portable C path, so HEVC encoding is slow. The app must keep
+  # H.264 as the default output and label HEVC as the slow path.
+  local assembly=OFF
   cmake -S "$dir/source" -B "$dir/build-$ABI" \
     -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
     -DANDROID_ABI="$ABI" -DANDROID_PLATFORM="android-$ANDROID_API" \
     -DCMAKE_INSTALL_PREFIX="$PREFIX" -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_ASM_COMPILER="$CC" -DCMAKE_ASM_FLAGS="-march=armv8-a" \
     -DENABLE_SHARED=OFF -DENABLE_CLI=OFF -DENABLE_ASSEMBLY=$assembly \
     -DHIGH_BIT_DEPTH=OFF -DENABLE_PIC=ON \
     -DCMAKE_C_FLAGS="$COMMON_CFLAGS" -DCMAKE_CXX_FLAGS="$COMMON_CFLAGS"

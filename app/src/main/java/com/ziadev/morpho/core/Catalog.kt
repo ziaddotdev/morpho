@@ -23,6 +23,7 @@ data class VideoCodec(
     val encoder: String,
     val qualityArgs: List<String>,
     val direction: Direction = Direction.BOTH,
+    val note: String = "",
 )
 
 data class AudioCodec(
@@ -49,7 +50,14 @@ object Catalog {
 
     val video = listOf(
         VideoCodec("h264", "H.264 / AVC", "libx264", listOf("-crf", "23", "-preset", "medium", "-pix_fmt", "yuv420p")),
-        VideoCodec("h265", "H.265 / HEVC", "libx265", listOf("-crf", "26", "-preset", "medium", "-tag:v", "hvc1")),
+        // Assembly is off in this x265 build (scripts/build-ffmpeg.sh), so HEVC runs the portable C
+        // path and encodes far slower than H.264. H.264 is first in this list on purpose: it is the
+        // default everywhere, and this note is what the user sees when they pick HEVC instead.
+        VideoCodec(
+            "h265", "H.265 / HEVC", "libx265",
+            listOf("-crf", "26", "-preset", "medium", "-tag:v", "hvc1"),
+            note = "HEVC encodes much slower than H.264 on this class of device. Same quality, smaller file.",
+        ),
         VideoCodec("vp8", "VP8", "libvpx", listOf("-b:v", "2M", "-crf", "10", "-deadline", "good", "-cpu-used", "2")),
         VideoCodec("vp9", "VP9", "libvpx-vp9", listOf("-b:v", "0", "-crf", "32", "-row-mt", "1", "-deadline", "good", "-cpu-used", "2")),
         VideoCodec("mpeg4", "MPEG-4 Part 2", "mpeg4", listOf("-q:v", "5")),

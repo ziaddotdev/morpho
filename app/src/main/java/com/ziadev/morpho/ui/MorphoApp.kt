@@ -224,6 +224,7 @@ private fun Picker(
     label: String,
     value: String,
     options: List<Pair<String, String>>,
+    hint: String? = null,
     onSelect: (String) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
@@ -239,6 +240,9 @@ private fun Picker(
         }
     }
     Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (hint != null) {
+        Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }
 
 @Composable
@@ -257,6 +261,7 @@ private fun OutputSection(vm: MorphoViewModel, state: UiState) {
                     label = "video codec",
                     value = state.videoCodec?.label ?: "choose",
                     options = state.videoCodecs.map { it.id to it.label },
+                    hint = state.videoCodec?.note?.takeIf { it.isNotBlank() },
                 ) { id -> Catalog.videoCodec(id)?.let(vm::setVideoCodec) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
