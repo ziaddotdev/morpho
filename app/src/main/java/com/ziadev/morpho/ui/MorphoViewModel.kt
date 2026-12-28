@@ -381,7 +381,7 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
                         id = System.currentTimeMillis() + index,
                         uri = uri,
                         file = File(app.cacheDir, "unreadable-$index"),
-                        name = displayName ?: uri.lastPathSegment.orEmpty(),
+                        name = picked ?: pickerName(app, uri) ?: uri.lastPathSegment.orEmpty(),
                         kind = Kind.VIDEO,
                         sizeBytes = 0L,
                         durationMs = 0L,
