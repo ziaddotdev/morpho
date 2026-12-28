@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,7 +54,7 @@ private enum class Page { MAIN, LANGUAGE, FORMAT, FONT }
 @Composable
 fun SettingsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    var page by remember { mutableStateOf(Page.MAIN) }
+    var page by rememberSaveable { mutableStateOf(Page.MAIN) }
     var language by remember { mutableStateOf(Prefs.language(context)) }
     var container by remember { mutableStateOf(Prefs.defaultContainer(context)) }
     var font by remember { mutableStateOf(Prefs.defaultFont(context)) }
