@@ -87,6 +87,9 @@ data class UiState(
     val trimStart: String = "",
     val trimEnd: String = "",
     val frameRate: String = "",
+    val imageQuality: Int = 85,
+    val imageScalePercent: Int = 100,
+    val keepAlpha: Boolean = true,
     val burnSubtitles: Boolean = false,
     val subtitleUri: Uri? = null,
     val subtitleFile: File? = null,
@@ -195,6 +198,7 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
         }
         result.onSuccess { (file, info) ->
             val kind = when {
+                isImageName(name) -> Kind.IMAGE
                 info.hasVideo -> Kind.VIDEO
                 info.hasAudio -> Kind.AUDIO
                 else -> Kind.VIDEO
@@ -252,6 +256,22 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
     fun setTrimStart(value: String) = _state.update { it.copy(trimStart = value) }
     fun setTrimEnd(value: String) = _state.update { it.copy(trimEnd = value) }
     fun setFrameRate(value: String) = _state.update { it.copy(frameRate = value) }
+    fun setImageQuality(value: Int) = _state.update { it.copy(imageQuality = value.coerceIn(1, 100)) }
+    fun setImageScale(value: Int) = _state.update { it.copy(imageScalePercent = value.coerceIn(10, 400)) }
+    fun setKeepAlpha(on: Boolean) = _state.update { it.copy(keepAlpha = on) }
+
+    /** The type selector: video, audio or image, with the formats that type can be saved as. */
+    fun chooseKind(kind: Kind) = _state.update { current ->
+        val containers = Catalog.outputs(kind)
+        val container = containers.firstOrNull { it.id == current.container?.id } ?: containers.firstOrNull()
+        current.copy(
+            kind = kind,
+            containers = containers,
+            container = container,
+            videoMode = if (kind == Kind.AUDIO) TrackMode.DROP else TrackMode.CONVERT,
+            audioMode = if (kind == Kind.IMAGE) TrackMode.DROP else TrackMode.CONVERT,
+        )
+    }
 
     fun setBurnSubtitles(on: Boolean) = _state.update { it.copy(burnSubtitles = on) }
     fun setPosition(position: SubtitlePosition) = _state.update { it.copy(position = position) }
@@ -349,6 +369,9 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
                     trimEndMs = current.trimEnd.toSecondsOrNull(),
                     frameRate = current.frameRate.toDoubleOrNull(),
                     burn = if (prepared != null) SubtitleBurn(current.subtitleFile!!, SubtitleStyle("", 0)) else null,
+                    imageQuality = current.imageQuality,
+                    imageScalePercent = current.imageScalePercent,
+                    keepAlpha = current.keepAlpha,
                     output = output,
                     workDir = work,
                 )
@@ -431,6 +454,7 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
                     }
                     val info = Probe.probe(app, target.absolutePath)
                     val kind = when {
+                        isImageName(picked ?: pickerName(app, uri) ?: "") -> Kind.IMAGE
                         info.hasVideo -> Kind.VIDEO
                         info.hasAudio -> Kind.AUDIO
                         else -> Kind.VIDEO
@@ -511,7 +535,7 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
     fun startQueue() {
         val current = _state.value
         val destination = current.destination ?: return
-        val container = current.container ?: Catalog.outputs(Kind.VIDEO).firstOrNull() ?: return
+        val container = current.container ?: Catalog.outputs(current.kind).firstOrNull() ?: return
         if (job?.isActive == true) return
         job = viewModelScope.launch {
             val app = getApplication<Application>()
@@ -560,6 +584,9 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
                 trimEndMs = null,
                 frameRate = null,
                 burn = null,
+                imageQuality = _state.value.imageQuality,
+                imageScalePercent = _state.value.imageScalePercent,
+                keepAlpha = _state.value.keepAlpha,
                 output = output,
                 workDir = work,
             )
@@ -625,6 +652,11 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
             output.delete()
         }
     }
+
+    /** A still image, by extension: ffprobe calls it a video stream, the user does not. */
+    private fun isImageName(name: String): Boolean =
+        name.substringAfterLast('.', "").lowercase() in
+            setOf("jpg", "jpeg", "png", "bmp", "tif", "tiff", "gif", "webp")
 
     /** Nothing a file system refuses, and nothing that could walk up a path. */
     private fun sanitizeName(raw: String): String = raw

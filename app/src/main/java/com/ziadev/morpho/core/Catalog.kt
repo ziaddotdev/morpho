@@ -69,6 +69,11 @@ object Catalog {
         VideoCodec("vc1", "VC-1", "none", emptyList(), Direction.IN_ONLY),
         VideoCodec("wmv3", "WMV3", "none", emptyList(), Direction.IN_ONLY),
         VideoCodec("theora", "Theora", "none", emptyList(), Direction.IN_ONLY),
+        // Stills. These are the encoders this build carries for the image outputs.
+        VideoCodec("png", "PNG", "png", emptyList()),
+        VideoCodec("webp", "WebP", "webp", emptyList()),
+        VideoCodec("bmp", "BMP", "bmp", emptyList()),
+        VideoCodec("tiff", "TIFF", "tiff", emptyList()),
     )
 
     val audio = listOf(

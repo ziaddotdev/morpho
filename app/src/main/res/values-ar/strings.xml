@@ -71,6 +71,11 @@
     <string name="supported_formats">الصيغ المدعومة</string>
     <string name="video_word">فيديو</string>
     <string name="audio_word">صوت</string>
+    <string name="image_word">صورة</string>
+    <string name="kind_section">النوع</string>
+    <string name="image_quality_label">الجودة</string>
+    <string name="image_scale_label">المقاس</string>
+    <string name="image_alpha_label">الحفاظ على الشفافية</string>
     <string name="file_section">الملف</string>
     <string name="change">تغيير</string>
     <string name="output_format_section">صيغة الإخراج</string>

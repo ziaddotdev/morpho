@@ -33,6 +33,9 @@ data class ConversionRequest(
     val trimEndMs: Long? = null,
     val frameRate: Double? = null,
     val burn: SubtitleBurn? = null,
+    val imageQuality: Int = 85,
+    val imageScalePercent: Int = 100,
+    val keepAlpha: Boolean = true,
     val output: File,
     val workDir: File,
 )
@@ -64,6 +67,35 @@ object Commands {
             TrackMode.CONVERT -> {
                 val codec = request.videoCodec ?: error("no video codec selected")
                 args += listOf("-c:v", codec.encoder)
+                if (request.container.kind == Kind.IMAGE) {
+                    // A still: one frame, an optional rescale, the chosen quality, and the
+                    // alpha channel kept when the format can carry it.
+                    args += codec.qualityArgs
+                    val filters = mutableListOf<String>()
+                    if (request.imageScalePercent != 100) {
+                        val p = request.imageScalePercent.coerceIn(10, 400)
+                        filters += "scale=iw*$p/100:ih*$p/100:flags=lanczos"
+                    }
+                    val isAnimatedGif = request.container.id == "gif"
+                    if (!isAnimatedGif) args += listOf("-frames:v", "1")
+                    if (isAnimatedGif) {
+                        filters += "fps=15"
+                        filters += "split[a][b];[a]palettegen[p];[b][p]paletteuse"
+                        args += listOf("-loop", "0")
+                    }
+                    if (filters.isNotEmpty()) args += listOf("-vf", filters.joinToString(","))
+                    when (codec.encoder) {
+                        "mjpeg" -> args += listOf("-q:v", qualityToQscale(request.imageQuality).toString())
+                        "webp" -> args += listOf("-quality", request.imageQuality.coerceIn(1, 100).toString())
+                        "png" -> args += listOf("-compression_level", "9")
+                    }
+                    if (request.keepAlpha && codec.encoder in listOf("png", "webp")) {
+                        args += listOf("-pix_fmt", "rgba")
+                    }
+                    request.container.muxer?.let { args += listOf("-f", it) }
+                    args += request.output.absolutePath
+                    return args
+                }
                 args += codec.qualityArgs
                 if (preparedAss != null) {
                     args += listOf("-vf", Subtitles.filter(preparedAss, fontsDir))
@@ -104,6 +136,12 @@ object Commands {
     /** The same command as one readable line, for the UI and for bug reports. */
     fun preview(request: ConversionRequest, preparedAss: File?, fontsDir: File): String =
         build(request, preparedAss, fontsDir).joinToString(" ") { if (it.contains(' ')) "\"$it\"" else it }
+
+    /** JPEG quality 1..100 to ffmpeg's qscale 31..2 (lower is better). */
+    private fun qualityToQscale(quality: Int): Int {
+        val q = quality.coerceIn(1, 100)
+        return (31 - (q * 29) / 100).coerceIn(2, 31)
+    }
 
     private fun seconds(ms: Long): String = trimNumber(ms / 1000.0)
 

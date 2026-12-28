@@ -71,6 +71,11 @@
     <string name="supported_formats">Supported formats</string>
     <string name="video_word">Video</string>
     <string name="audio_word">Audio</string>
+    <string name="image_word">Image</string>
+    <string name="kind_section">Type</string>
+    <string name="image_quality_label">Quality</string>
+    <string name="image_scale_label">Size</string>
+    <string name="image_alpha_label">Keep transparency</string>
     <string name="file_section">File</string>
     <string name="change">Change</string>
     <string name="output_format_section">Output format</string>

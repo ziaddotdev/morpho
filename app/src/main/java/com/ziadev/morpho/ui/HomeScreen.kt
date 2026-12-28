@@ -94,6 +94,42 @@ private fun FlatCard(modifier: Modifier = Modifier, content: @Composable () -> U
     ) { Box(Modifier.padding(Space.md)) { content() } }
 }
 
+/** The still-image options: quality, size as a share of the original, and the alpha channel. */
+/** The word for a file's type, in the language of the interface. */
+private fun kindWord(kind: Kind): Int = when (kind) {
+    Kind.AUDIO -> R.string.audio_word
+    Kind.IMAGE -> R.string.image_word
+    Kind.VIDEO -> R.string.video_word
+}
+
+@Composable
+private fun ImageSection(vm: MorphoViewModel, state: UiState) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.image_quality_label), style = MaterialTheme.typography.titleSmall)
+            Text(ltr("${state.imageQuality}"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        androidx.compose.material3.Slider(
+            value = state.imageQuality.toFloat(),
+            onValueChange = { vm.setImageQuality(it.toInt()) },
+            valueRange = 10f..100f,
+        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.image_scale_label), style = MaterialTheme.typography.titleSmall)
+            Text(ltr("${state.imageScalePercent}%"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        androidx.compose.material3.Slider(
+            value = state.imageScalePercent.toFloat(),
+            onValueChange = { vm.setImageScale(it.toInt()) },
+            valueRange = 10f..200f,
+        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.image_alpha_label), style = MaterialTheme.typography.titleSmall)
+            androidx.compose.material3.Switch(checked = state.keepAlpha, onCheckedChange = { vm.setKeepAlpha(it) })
+        }
+    }
+}
+
 @Composable
 private fun SectionHeader(title: String, trailing: String? = null) {
     Row(
@@ -341,7 +377,7 @@ private fun SelectedState(
                 }
                 Text(
                     listOfNotNull(
-                        stringResource(if (job.kind == Kind.AUDIO) R.string.audio_word else R.string.video_word),
+                        stringResource(kindWord(job.kind)),
                         sizeText(job.sizeBytes).ifBlank { null }?.let(::ltr),
                         durationText(job.durationMs).ifBlank { null }?.let(::ltr),
                     ).joinToString(" · "),
@@ -351,6 +387,30 @@ private fun SelectedState(
             }
             LoadersTextButton(onClick = onPickFiles) { Text(stringResource(R.string.change)) }
         }
+    }
+    SectionHeader(stringResource(R.string.kind_section))
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+        listOf(Kind.VIDEO to R.string.video_word, Kind.AUDIO to R.string.audio_word, Kind.IMAGE to R.string.image_word)
+            .forEach { (k, label) ->
+                val selected = state.kind == k
+                Surface(
+                    color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+                    shape = PillShape,
+                    border = BorderStroke(
+                        1.dp,
+                        if (selected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                    ),
+                    modifier = Modifier.clickable { vm.chooseKind(k) },
+                ) {
+                    Text(
+                        stringResource(label),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(horizontal = Space.md, vertical = Space.xs),
+                    )
+                }
+            }
     }
     SectionHeader(stringResource(R.string.output_format_section))
     var pickFormat by rememberSaveable { mutableStateOf(false) }
@@ -414,6 +474,7 @@ private fun SelectedState(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
             OutputSection(vm, state)
+            if (state.kind == Kind.IMAGE) ImageSection(vm, state)
             TimingSection(vm, state)
             SubtitleSection(vm, state, onPickSubtitle = onPickSubtitle, onPickFont = onPickFont)
         }
@@ -460,7 +521,7 @@ private fun RunningState(job: QueueJob, vm: MorphoViewModel) {
                     Text(job.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
                         listOfNotNull(
-                            stringResource(if (job.kind == Kind.AUDIO) R.string.audio_word else R.string.video_word),
+                            stringResource(kindWord(job.kind)),
                             sizeText(job.sizeBytes).ifBlank { null }?.let(::ltr),
                             durationText(job.durationMs).ifBlank { null }?.let(::ltr),
                         ).joinToString(" · "),
@@ -680,7 +741,7 @@ private fun QueueRow(job: QueueJob, active: Boolean, onClick: () -> Unit) {
                     Text(job.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
                         listOfNotNull(
-                            stringResource(if (job.kind == Kind.AUDIO) R.string.audio_word else R.string.video_word),
+                            stringResource(kindWord(job.kind)),
                             sizeText(job.sizeBytes).ifBlank { null }?.let(::ltr),
                         ).joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
