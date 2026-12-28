@@ -164,13 +164,13 @@ fun PlayerScreen(
             }
         }
 
-        // The LOADERS mark under the surface, as it sits in LOADERS' own player.
+        // LOADERS' own L-mark under the surface: the player is theirs, and the credit shows it.
         Box(Modifier.fillMaxWidth().padding(vertical = Space.sm), contentAlignment = Alignment.Center) {
-            Text(
-                "مورفو",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            androidx.compose.foundation.Image(
+                painter = androidx.compose.ui.res.painterResource(com.ziadev.morpho.R.drawable.loaders_mark),
+                contentDescription = "LOADERS",
+                colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(MaterialTheme.colorScheme.onSurfaceVariant),
+                modifier = Modifier.size(28.dp),
             )
         }
 
