@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -31,9 +32,10 @@ import com.ziadev.morpho.R
 @Composable
 fun Wordmark(
     modifier: Modifier = Modifier,
-    size: TextUnit = 15.sp,
+    size: Dp = 15.dp,
     color: Color = LocalContentColor.current,
 ) {
+    val density = LocalDensity.current
     Text(
         text = "morpho",
         modifier = modifier,
@@ -42,8 +44,10 @@ fun Wordmark(
         style = TextStyle(
             fontFamily = InterFamily,
             fontWeight = FontWeight.SemiBold,
-            fontSize = size,
-            letterSpacing = (size.value * -0.045f).sp,
+            // A dp size turned into sp through the density, so the system font scale
+            // cannot move it: the mark is identity, not body text.
+            fontSize = with(density) { size.toSp() },
+            letterSpacing = with(density) { (size.value * -0.045f).dp.toSp() },
         ),
     )
 }
@@ -56,11 +60,12 @@ fun Wordmark(
 @Composable
 fun WordmarkShifted(
     modifier: Modifier = Modifier,
-    size: TextUnit = 46.sp,
+    size: Dp = 46.dp,
     color: Color = LocalContentColor.current,
 ) {
     val weights = listOf(280, 350, 420, 500, 580, 680)
     val letters = "morpho"
+    val density = LocalDensity.current
     androidx.compose.foundation.layout.Row(modifier = modifier) {
         letters.forEachIndexed { i, c ->
             Text(
@@ -70,8 +75,8 @@ fun WordmarkShifted(
                 style = TextStyle(
                     fontFamily = InterFamily,
                     fontWeight = FontWeight(weights[i]),
-                    fontSize = size,
-                    letterSpacing = (size.value * -0.055f).sp,
+                    fontSize = with(density) { size.toSp() },
+                    letterSpacing = with(density) { (size.value * -0.055f).dp.toSp() },
                 ),
             )
         }
@@ -107,7 +112,7 @@ fun WordmarkArabic(
 @Composable
 fun AppBarWordmark(
     modifier: Modifier = Modifier,
-    size: TextUnit = 20.sp,
+    size: Dp = 20.dp,
     arabicHeight: Dp = 26.dp,
 ) {
     if (isArabicLocale()) {
@@ -129,7 +134,7 @@ fun SplashScreen() {
         if (isArabicLocale()) {
             WordmarkArabic(height = 70.4.dp, color = Color(0xFFFBFAF7))
         } else {
-            WordmarkShifted(size = 46.sp, color = Color(0xFFFBFAF7))
+            WordmarkShifted(size = 46.dp, color = Color(0xFFFBFAF7))
         }
     }
 }

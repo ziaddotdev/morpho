@@ -542,7 +542,7 @@ private fun AboutDialog(onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
-        title = { AppBarWordmark(size = 22.sp, arabicHeight = 33.6.dp) },
+        title = { AppBarWordmark(size = 22.dp, arabicHeight = 33.6.dp) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.about_version, BuildConfig.VERSION_NAME))
