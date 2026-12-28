@@ -30,7 +30,11 @@ jobs:
           SDKM=$(ls -d "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | tail -1)
           echo "sdkmanager: $SDKM"
           yes | "$SDKM" --licenses > /dev/null 2>&1 || true
-          "$SDKM" --install "ndk;27.2.12479018" "platforms;android-35" "build-tools;35.0.0" "cmake;3.22.1"
+          "$SDKM" --install "ndk;27.2.12479018" "cmake;3.22.1"
+          # The compile SDK LOADERS builds against.
+          "$SDKM" --install "platforms;android-37.1" || "$SDKM" --install "platforms;android-37" || true
+          "$SDKM" --install "build-tools;37.0.0" || true
+          "$SDKM" --list_installed | sed -n '1,30p' 
           # The runner ships CMake 4.x, which refuses the CMP0025/CMP0054 OLD policies in x265 4.1.
           # The SDK CMake is what Android itself builds with, so use that for the native build.
           echo "$SDK/cmake/3.22.1/bin" >> "$GITHUB_PATH"
@@ -69,7 +73,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
+          gradle-version: '9.6.0'
 
       - name: Decode the release signing keystore
         env:
