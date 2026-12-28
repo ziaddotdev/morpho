@@ -366,6 +366,18 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
                         output.inputStream().use { inputStream -> inputStream.copyTo(out) }
                     } ?: error("cannot write to the chosen destination")
                 }
+                val written = runCatching {
+                    app.contentResolver.openFileDescriptor(outputUri, "r")?.use { it.statSize }
+                }.getOrNull()?.takeIf { it > 0 } ?: output.length()
+                record(
+                    HistoryEntry(
+                        name = current.outputName.ifBlank { output.name },
+                        format = container.label,
+                        sizeBytes = written,
+                        finishedAt = System.currentTimeMillis(),
+                        ok = true,
+                    )
+                )
                 _state.update {
                     it.copy(
                         running = false,
@@ -564,8 +576,16 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
                 .ifBlank { sanitizeName(queued.name.substringBeforeLast('.', queued.name)) }
                 .ifBlank { "morpho" }
             val name = "$stem.${container.extension}"
-            val target = androidx.documentfile.provider.DocumentFile.fromTreeUri(app, destination)
-                ?.createFile("video/mp4", name)
+            // The MIME has to match the file that was actually produced: a provider handed
+            // "video/mp4" for an mp3 writes an entry Downloads shows with the wrong type.
+            val mime = when (container.kind) {
+                Kind.AUDIO -> "audio/*"
+                Kind.IMAGE -> "image/*"
+                Kind.VIDEO -> "video/*"
+            }
+            val tree = androidx.documentfile.provider.DocumentFile.fromTreeUri(app, destination)
+                ?: error("cannot open the chosen folder")
+            val target = tree.createFile(mime, name) ?: error("cannot create \"$name\" in the chosen folder")
             withContext(Dispatchers.IO) {
                 val out = if (target != null) {
                     app.contentResolver.openOutputStream(target.uri)

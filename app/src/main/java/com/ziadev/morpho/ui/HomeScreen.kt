@@ -81,10 +81,14 @@ import java.util.Locale
 /** One card shape and one border, the way LOADERS draws them: flat, outlined, no shadow. */
 @Composable
 private fun FlatCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    // LOADERS' card, as it is there: the large radius, a hairline outline, the low surface,
+    // and no elevation at all.
     Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = MaterialTheme.shapes.large,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
         modifier = modifier.fillMaxWidth(),
     ) { Box(Modifier.padding(Space.md)) { content() } }
 }
@@ -248,7 +252,7 @@ private fun EmptyState(onPick: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
-            OutlinedButton(onClick = onPick, modifier = Modifier.heightIn(min = 48.dp)) {
+            LoadersOutlinedButton(onClick = onPick, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.pick_file))
             }
         }
@@ -270,10 +274,12 @@ private fun EmptyState(onPick: () -> Unit) {
 
 @Composable
 private fun Chip(text: String, tone: Color = MaterialTheme.colorScheme.surfaceContainerHighest) {
-    Surface(color = tone, shape = CircleShape) {
+    // LOADERS' pill: the full round shape, label weight and the 12/4 padding.
+    Surface(color = tone, shape = PillShape) {
         Text(
             text,
             style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(horizontal = Space.sm, vertical = Space.xxs),
         )
     }
@@ -342,7 +348,7 @@ private fun SelectedState(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            TextButton(onClick = onPickFiles) { Text(stringResource(R.string.change)) }
+            LoadersTextButton(onClick = onPickFiles) { Text(stringResource(R.string.change)) }
         }
     }
     SectionHeader(stringResource(R.string.output_format_section))
@@ -410,15 +416,12 @@ private fun SelectedState(
         }
     }
     val convertInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    Button(
+    LoadersButton(
         onClick = {
             if (state.destination == null) onPickDestination() else vm.startActive()
         },
         interactionSource = convertInteraction,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 52.dp)
-            .expressivePressFeedback(convertInteraction),
+        modifier = Modifier.fillMaxWidth(),
     ) { Text(stringResource(R.string.convert)) }
 }
 
@@ -426,15 +429,16 @@ private fun SelectedState(
 private fun FileTile(kind: Kind) {
     Box(
         modifier = Modifier
-            .size(40.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+            .size(58.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.primaryContainer),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             if (kind == Kind.AUDIO) Icons.Filled.MusicNote else Icons.Filled.Movie,
             contentDescription = null,
-            modifier = Modifier.size(20.dp),
+            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier = Modifier.size(26.dp),
         )
     }
 }
@@ -463,24 +467,25 @@ private fun RunningState(job: QueueJob, vm: MorphoViewModel) {
                 }
                 Chip(stringResource(R.string.converting_state), MaterialTheme.colorScheme.secondaryContainer)
             }
-            if (progress != null) {
-                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+            // The morphing polygon is the indicator; the number sits beside it, never inside.
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                ExpressiveMorphingActivityIndicator(color = MaterialTheme.colorScheme.secondary)
+                if (progress != null) {
                     Text("${(progress * 100).toInt()}%", style = MaterialTheme.typography.headlineSmall)
                 }
-                WavyProgressBar(progress = progress)
-                Text(
-                    stringResource(if (job.kind == Kind.AUDIO) R.string.stage_audio else R.string.stage_video),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                WavyProgressBar(progress = null)
-                Text(
-                    stringResource(R.string.merging_stage),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
+            LoadersExpressiveProgressBar(progress = progress, isActive = true)
+            Text(
+                stringResource(
+                    when {
+                        progress == null -> R.string.merging_stage
+                        job.kind == Kind.AUDIO -> R.string.stage_audio
+                        else -> R.string.stage_video
+                    }
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
     SectionHeader(stringResource(R.string.steps))
@@ -491,7 +496,7 @@ private fun RunningState(job: QueueJob, vm: MorphoViewModel) {
             StepRow(stringResource(R.string.step_saving), done = false, active = job.stage == Stage.SAVING)
         }
     }
-    OutlinedButton(onClick = { vm.cancel() }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+    LoadersOutlinedButton(onClick = { vm.cancel() }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
         Text(stringResource(R.string.cancel))
     }
 }
@@ -545,16 +550,16 @@ private fun DoneState(
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-                Button(onClick = { state.lastOutput?.let(onOpenOutput) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                LoadersButton(onClick = { state.lastOutput?.let(onOpenOutput) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.open_file))
                 }
-                OutlinedButton(onClick = { state.lastOutput?.let(onShareOutput) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                LoadersOutlinedButton(onClick = { state.lastOutput?.let(onShareOutput) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.share_file))
                 }
             }
         }
     }
-    TextButton(onClick = onAgain, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.convert_another)) }
+    LoadersTextButton(onClick = onAgain, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.convert_another)) }
 }
 
 /* ---------- 5. failed ---------- */
@@ -593,7 +598,7 @@ private fun FailedState(job: QueueJob, vm: MorphoViewModel, onPickFiles: () -> U
             Chip(stringResource(R.string.failed_state), MaterialTheme.colorScheme.errorContainer)
         }
     }
-    Button(onClick = { vm.retryJob(job.id) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+    LoadersButton(onClick = { vm.retryJob(job.id) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
         Text(stringResource(R.string.try_again))
     }
     Row(
@@ -606,7 +611,7 @@ private fun FailedState(job: QueueJob, vm: MorphoViewModel, onPickFiles: () -> U
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
         Text(stringResource(R.string.or_pick_another), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-        OutlinedButton(onClick = onPickFiles, modifier = Modifier.heightIn(min = 40.dp)) { Text(stringResource(R.string.pick_file)) }
+        LoadersOutlinedButton(onClick = onPickFiles, modifier = Modifier.heightIn(min = 40.dp)) { Text(stringResource(R.string.pick_file)) }
     }
 }
 
@@ -641,13 +646,13 @@ private fun QueueTab(
                 FlatCard {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                         Text(stringResource(R.string.empty_title), style = MaterialTheme.typography.titleMedium)
-                        OutlinedButton(onClick = onPickFiles, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.pick_file)) }
+                        LoadersOutlinedButton(onClick = onPickFiles, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.pick_file)) }
                     }
                 }
             }
         }
         if (state.jobs.isNotEmpty()) {
-            Button(
+            LoadersButton(
                 onClick = { if (state.destination == null) onPickDestination() else vm.startQueue() },
                 enabled = waiting > 0 && !state.running,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
@@ -688,11 +693,9 @@ private fun QueueRow(job: QueueJob, active: Boolean, onClick: () -> Unit) {
                 Chip(label, tone)
             }
             val progress by animateFloatAsState(targetValue = job.progress ?: 0f, animationSpec = tween(220), label = "job")
-            LinearProgressIndicator(
-                progress = { progress },
-                modifier = Modifier.fillMaxWidth().height(7.dp).clip(CircleShape),
-                color = if (job.status == JobStatus.DONE) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.secondary,
-                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            LoadersExpressiveProgressBar(
+                progress = if (job.status == JobStatus.QUEUED) 0f else progress,
+                isActive = job.status == JobStatus.RUNNING,
             )
         }
     }
@@ -774,7 +777,7 @@ private fun HistoryTab(state: UiState, vm: MorphoViewModel) {
             }
         }
         if (state.history.isNotEmpty()) {
-            OutlinedButton(onClick = vm::clearHistory, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            LoadersOutlinedButton(onClick = vm::clearHistory, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.history_clear))
             }
             Spacer(Modifier.height(Space.sm))

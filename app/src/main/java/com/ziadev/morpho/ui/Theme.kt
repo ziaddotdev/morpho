@@ -2,7 +2,9 @@ package com.ziadev.morpho.ui
 
 import android.app.Application
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -21,59 +23,86 @@ import androidx.compose.ui.unit.sp
 import com.ziadev.morpho.R
 import com.ziadev.morpho.core.Prefs
 
-// morpho's colour set. One primary (spruce), one accent (amber), warm neutrals,
-// and a dark scheme that keeps the same two hues rather than inverting them.
-private val Spruce = Color(0xFF163B36)
-private val SpruceDeep = Color(0xFF0F2A26)
-private val SpruceSoft = Color(0xFFDDE9E6)
-private val SpruceLight = Color(0xFF7FD1C0)
-private val Amber = Color(0xFFE0A458)
-private val Paper = Color(0xFFFBFAF7)
-private val Ink = Color(0xFF17161B)
-private val Ink2 = Color(0xFF5A5762)
-private val Line = Color(0xFFE6E3DC)
-private val Night = Color(0xFF0E1211)
-private val NightSurface = Color(0xFF161B1A)
-private val NightInk = Color(0xFFEDEBE6)
-private val NightInk2 = Color(0xFFA5A29B)
-private val NightLine = Color(0xFF262C2A)
-private val Red = Color(0xFFB3261E)
-
+// LOADERS' palette, moved over whole: ink black, warm stone, one signature amber.
+// Nothing of morpho's own spruce/amber scheme is left, light or dark.
 private val Light = lightColorScheme(
-    primary = Spruce,
-    onPrimary = Paper,
-    primaryContainer = SpruceSoft,
-    onPrimaryContainer = Spruce,
-    secondary = Amber,
-    onSecondary = Color(0xFF2A1D0C),
-    surface = Paper,
-    onSurface = Ink,
-    surfaceVariant = Color(0xFFFFFFFF),
-    onSurfaceVariant = Ink2,
-    background = Paper,
-    onBackground = Ink,
-    outline = Line,
-    outlineVariant = Line,
-    error = Red,
+    primary = Color(0xFF171717),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFECEBE5),
+    onPrimaryContainer = Color(0xFF171717),
+    secondary = Color(0xFFE5B900),
+    onSecondary = Color(0xFF171717),
+    secondaryContainer = Color(0xFFFFEA8A),
+    onSecondaryContainer = Color(0xFF171717),
+    tertiary = Color(0xFF1B7A43),
+    onTertiary = Color(0xFFFFFFFF),
+    tertiaryContainer = Color(0xFFD4F4DF),
+    onTertiaryContainer = Color(0xFF07331A),
+    background = Color(0xFFF7F7F4),
+    onBackground = Color(0xFF171717),
+    surface = Color(0xFFFFFFFF),
+    onSurface = Color(0xFF171717),
+    surfaceVariant = Color(0xFFECEBE5),
+    onSurfaceVariant = Color(0xFF4E4B43),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFFBFBF8),
+    surfaceContainer = Color(0xFFF2F1EB),
+    surfaceContainerHigh = Color(0xFFECEBE5),
+    surfaceContainerHighest = Color(0xFFE2E0D8),
+    outline = Color(0xFF77736A),
+    outlineVariant = Color(0xFFBFBBAD),
+    error = Color(0xFFBA1A1A),
+    onError = Color(0xFFFFFFFF),
+    errorContainer = Color(0xFFFFDAD6),
+    onErrorContainer = Color(0xFF410002),
 )
 
 private val Dark = darkColorScheme(
-    primary = SpruceLight,
-    onPrimary = Night,
-    primaryContainer = SpruceDeep,
-    onPrimaryContainer = SpruceLight,
-    secondary = Amber,
-    onSecondary = Color(0xFF2A1D0C),
-    surface = Night,
-    onSurface = NightInk,
-    surfaceVariant = NightSurface,
-    onSurfaceVariant = NightInk2,
-    background = Night,
-    onBackground = NightInk,
-    outline = NightLine,
-    outlineVariant = NightLine,
-    error = Color(0xFFF2B8B5),
+    primary = Color(0xFFFFD400),
+    onPrimary = Color(0xFF171717),
+    primaryContainer = Color(0xFF332C08),
+    onPrimaryContainer = Color(0xFFFFE566),
+    secondary = Color(0xFFFFD400),
+    onSecondary = Color(0xFF171717),
+    secondaryContainer = Color(0xFF2B250C),
+    onSecondaryContainer = Color(0xFFFFDF4D),
+    tertiary = Color(0xFF5EE096),
+    onTertiary = Color(0xFF06381C),
+    tertiaryContainer = Color(0xFF124D2A),
+    onTertiaryContainer = Color(0xFFC8FAD9),
+    background = Color(0xFF101010),
+    onBackground = Color(0xFFF5F5F5),
+    surface = Color(0xFF191919),
+    onSurface = Color(0xFFF5F5F5),
+    surfaceVariant = Color(0xFF242424),
+    onSurfaceVariant = Color(0xFFBEBAB0),
+    surfaceContainerLowest = Color(0xFF0C0C0C),
+    surfaceContainerLow = Color(0xFF161616),
+    surfaceContainer = Color(0xFF1D1D1D),
+    surfaceContainerHigh = Color(0xFF242424),
+    surfaceContainerHighest = Color(0xFF2E2E2E),
+    outline = Color(0xFF77736A),
+    outlineVariant = Color(0xFF34322E),
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF690005),
+    errorContainer = Color(0xFF93000A),
+    onErrorContainer = Color(0xFFFFDAD6),
 )
+
+/** LOADERS' corner radii, taken as they are: cards 28dp, rows 16dp, chips a full pill. */
+val LoadersShapes = Shapes(
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(16.dp),
+    medium = RoundedCornerShape(22.dp),
+    large = RoundedCornerShape(28.dp),
+    extraLarge = RoundedCornerShape(34.dp),
+)
+
+val PillShape = RoundedCornerShape(50)
+
+/** LOADERS' accent, as content: the brand yellow only reaches 1.8:1 on a light surface. */
+val AccentContent: Color
+    @Composable get() = if (isSystemInDarkTheme()) Color(0xFFFFD400) else Color(0xFF7A5A00)
 
 /**
  * Latin: Inter. Static instances cut from the variable font at each weight, because
@@ -188,6 +217,7 @@ fun MorphoTheme(content: @Composable () -> Unit) {
     ) {
         MaterialTheme(
             colorScheme = if (isSystemInDarkTheme()) Dark else Light,
+            shapes = LoadersShapes,
             // Arabic is set in IBM Plex Sans Arabic, the face the design is drawn in,
             // rather than left to the system fallback.
             typography = if (arabic) MorphoTypography.inFamily(ArabicFamily) else MorphoTypography,
