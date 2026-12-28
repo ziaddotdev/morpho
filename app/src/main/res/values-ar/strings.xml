@@ -161,4 +161,5 @@
     <string name="player_tracks">الصوت والترجمة</string>
     <string name="player_unlock_rotation">افتح اتجاه الشاشة</string>
     <string name="player_volume">الصوت</string>
+    <string name="player_credit">مشغل لودرز</string>
 </resources>

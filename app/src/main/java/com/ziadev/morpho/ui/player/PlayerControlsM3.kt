@@ -502,6 +502,27 @@ fun PlayerControlsM3(
           )
         }
       }
+      // Credit, not a title: the player is LOADERS', and the mark sits quietly under the
+      // control row beside the repeat button.
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(start = 8.dp, end = 8.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+      ) {
+        androidx.compose.foundation.Image(
+          painter = androidx.compose.ui.res.painterResource(com.ziadev.morpho.R.drawable.loaders_mark),
+          contentDescription = null,
+          colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.White.copy(alpha = 0.55f)),
+          modifier = Modifier.size(16.dp),
+        )
+        Text(
+          text = stringResource(R.string.player_credit),
+          style = MaterialTheme.typography.labelSmall,
+          color = Color.White.copy(alpha = 0.55f),
+        )
+      }
     }
   }
 }
