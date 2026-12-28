@@ -183,6 +183,7 @@ fun HomeScreen(
             AnimatedContent(
                 targetState = tab,
                 transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(160)) },
+                modifier = Modifier.fillMaxSize(),
                 label = "tab",
             ) { which ->
                 when (which) {
@@ -227,13 +228,11 @@ private fun ConvertTab(
     onOpenOutput: (String) -> Unit,
     onShareOutput: (String) -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = Space.md),
-        verticalArrangement = Arrangement.spacedBy(Space.md),
-    ) {
+    Column(modifier = Modifier.fillMaxSize().padding(horizontal = Space.md)) {
+        Column(
+            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(Space.md),
+        ) {
         Spacer(Modifier.height(Space.xxs))
         val status = active?.status
         AnimatedContent(
@@ -252,7 +251,26 @@ private fun ConvertTab(
             }
         }
         Spacer(Modifier.height(Space.xl))
+        }
+
+        // The primary action sits above the navigation bar, never over the content.
+        val status = active?.status
+        if (active != null && status != JobStatus.RUNNING && status != JobStatus.DONE && status != JobStatus.FAILED) {
+            ConvertButton(state, vm, onPickDestination)
+            Spacer(Modifier.height(Space.sm))
+        }
     }
+}
+
+/** The one primary action of the convert tab, pinned above the navigation bar. */
+@Composable
+private fun ConvertButton(state: UiState, vm: MorphoViewModel, onPickDestination: () -> Unit) {
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    LoadersButton(
+        onClick = { if (state.destination == null) onPickDestination() else vm.startActive() },
+        interactionSource = interaction,
+        modifier = Modifier.fillMaxWidth(),
+    ) { Text(stringResource(R.string.convert)) }
 }
 
 /* ---------- 1. nothing picked ---------- */
@@ -481,14 +499,6 @@ private fun SelectedState(
             SubtitleSection(vm, state, onPickSubtitle = onPickSubtitle, onPickFont = onPickFont)
         }
     }
-    val convertInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    LoadersButton(
-        onClick = {
-            if (state.destination == null) onPickDestination() else vm.startActive()
-        },
-        interactionSource = convertInteraction,
-        modifier = Modifier.fillMaxWidth(),
-    ) { Text(stringResource(R.string.convert)) }
 }
 
 @Composable
