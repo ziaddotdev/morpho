@@ -92,6 +92,11 @@ fun MorphoApp(vm: MorphoViewModel = viewModel()) {
     var showAbout by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
 
+    if (showSettings) {
+        SettingsScreen(onBack = { showSettings = false })
+        return
+    }
+
     val pickMedia = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) vm.pickInput(uri, uri.lastPathSegment)
     }
@@ -169,9 +174,7 @@ fun MorphoApp(vm: MorphoViewModel = viewModel()) {
     if (showAbout) {
         AboutDialog(onDismiss = { showAbout = false })
     }
-    if (showSettings) {
-        SettingsDialog(onDismiss = { showSettings = false })
-    }
+
 }
 
 @Composable
