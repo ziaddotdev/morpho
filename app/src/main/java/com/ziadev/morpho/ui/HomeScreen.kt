@@ -95,6 +95,20 @@ internal fun FlatCard(modifier: Modifier = Modifier, content: @Composable () -> 
 }
 
 /** The still-image options: quality, size as a share of the original, and the alpha channel. */
+/**
+ * What went wrong, in the interface's language. The raw ffmpeg text is kept for the details
+ * block; this is the line the user reads first.
+ */
+private fun humanError(raw: String?): Int = when {
+    raw == null -> R.string.error_generic
+    raw.contains("Unknown encoder", ignoreCase = true) -> R.string.error_unknown_encoder
+    raw.contains("No such file", ignoreCase = true) -> R.string.error_file_missing
+    raw.contains("Permission denied", ignoreCase = true) -> R.string.error_permission
+    raw.contains("Invalid data", ignoreCase = true) || raw.contains("could not find codec", ignoreCase = true) ->
+        R.string.error_corrupt
+    else -> R.string.error_generic
+}
+
 /** The word for a file's type, in the language of the interface. */
 private fun kindWord(kind: Kind): Int = when (kind) {
     Kind.AUDIO -> R.string.audio_word
@@ -654,8 +668,8 @@ private fun FailedState(job: QueueJob, vm: MorphoViewModel, onPickFiles: () -> U
         ) {
             Icon(Icons.Filled.WarningAmber, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.size(20.dp))
             Text(
-                job.error ?: stringResource(R.string.failed_state),
-                style = MaterialTheme.typography.bodySmall,
+                stringResource(humanError(job.error)),
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onErrorContainer,
                 modifier = Modifier.weight(1f),
             )
@@ -677,13 +691,33 @@ private fun FailedState(job: QueueJob, vm: MorphoViewModel, onPickFiles: () -> U
     LoadersButton(onClick = { vm.retryJob(job.id) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
         Text(stringResource(R.string.try_again))
     }
+    var showDetails by remember(job.id) { mutableStateOf(false) }
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Space.xxs, vertical = Space.xs),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { showDetails = !showDetails }
+            .padding(horizontal = Space.xxs, vertical = Space.xs),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(stringResource(R.string.technical_details), style = MaterialTheme.typography.titleSmall)
-        Icon(Icons.Filled.ExpandMore, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            stringResource(if (showDetails) R.string.details_hide else R.string.technical_details),
+            style = MaterialTheme.typography.titleSmall,
+        )
+        Icon(
+            if (showDetails) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    if (showDetails) {
+        FlatCard {
+            Text(
+                job.error ?: "",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
         Text(stringResource(R.string.or_pick_another), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))

@@ -117,4 +117,10 @@
     <string name="tab_history">History</string>
     <string name="history_empty">No conversions yet</string>
     <string name="history_clear">Clear history</string>
+    <string name="error_unknown_encoder">This device cannot convert to that format</string>
+    <string name="error_file_missing">The file is no longer on the device</string>
+    <string name="error_permission">No permission to read or write that file</string>
+    <string name="error_corrupt">The file is damaged or cannot be read</string>
+    <string name="error_generic">The conversion failed</string>
+    <string name="details_hide">Hide details</string>
 </resources>

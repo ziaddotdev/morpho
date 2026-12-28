@@ -117,4 +117,10 @@
     <string name="tab_history">السجل</string>
     <string name="history_empty">مفيش تحويلات لسه</string>
     <string name="history_clear">مسح السجل</string>
+    <string name="error_unknown_encoder">مش قادر يحوّل للصيغة دي على الجهاز ده</string>
+    <string name="error_file_missing">الملف مش موجود على الجهاز</string>
+    <string name="error_permission">مفيش صلاحية لقراءة أو كتابة الملف</string>
+    <string name="error_corrupt">الملف تالف أو مش مقروء</string>
+    <string name="error_generic">التحويل فشل</string>
+    <string name="details_hide">إخفاء التفاصيل</string>
 </resources>
