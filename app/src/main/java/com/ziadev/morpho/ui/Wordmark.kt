@@ -78,9 +78,9 @@ fun WordmarkShifted(
 }
 
 /**
- * «مورفو»: the Arabic wordmark, outlined from Noto Sans Arabic with a continuous taper,
- * so it is the sibling of the Latin one rather than a different typeface's word. It
- * carries no text of its own, so it never needs translating.
+ * «مورفو»: the Arabic wordmark, outlined from Noto Sans Arabic at one fixed bold weight
+ * and set at 22dp so it matches the Latin wordmark's 17sp optically. It carries no text
+ * of its own, so it never needs translating.
  */
 @Composable
 fun WordmarkArabic(
