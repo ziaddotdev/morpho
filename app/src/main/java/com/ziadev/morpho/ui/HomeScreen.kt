@@ -446,23 +446,14 @@ private fun RunningState(job: QueueJob, vm: MorphoViewModel) {
                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                     Text("${(progress * 100).toInt()}%", style = MaterialTheme.typography.headlineSmall)
                 }
-                LinearProgressIndicator(
-                    progress = { progress },
-                    modifier = Modifier.fillMaxWidth().height(7.dp).clip(CircleShape),
-                    color = MaterialTheme.colorScheme.secondary,
-                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                )
+                WavyProgressBar(progress = progress)
                 Text(
                     stringResource(if (job.kind == Kind.AUDIO) R.string.stage_audio else R.string.stage_video),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
-                LinearProgressIndicator(
-                    modifier = Modifier.fillMaxWidth().height(7.dp).clip(CircleShape),
-                    color = MaterialTheme.colorScheme.secondary,
-                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                )
+                WavyProgressBar(progress = null)
                 Text(
                     stringResource(R.string.merging_stage),
                     style = MaterialTheme.typography.bodySmall,
