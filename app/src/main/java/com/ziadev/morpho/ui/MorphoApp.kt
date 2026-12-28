@@ -177,7 +177,7 @@ private fun IntroCard(onPick: () -> Unit) {
             val (both, inputOnly, outputOnly) = Catalog.summary()
             Text(
                 "$both formats convert both ways, $inputOnly read only, $outputOnly write only. " +
-                    "Software encoding: x264, x265, VP9, MP3, Opus and the rest, on the CPU.",
+                    "Software encoding: x264 for video, AAC, FLAC, ALAC, AC-3, E-AC-3 and PCM for audio, on the CPU.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -531,7 +531,7 @@ private fun AboutDialog(onDismiss: () -> Unit) {
         title = { Text("Morpho 0.1.0") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("GPL-3.0. Built on FFmpeg 9.1 (GPL) with libass, HarfBuzz, FriBidi, FreeType, fontconfig, x264 and x265.")
+                Text("GPL-3.0. Built on FFmpeg 9.1 (GPL) with libass, HarfBuzz, FriBidi, FreeType, fontconfig and x264.")
                 Text("$both formats both ways, $inputOnly read only, $outputOnly write only. Software encoding only.")
                 Text("Fonts: Noto Naskh Arabic, Amiri, Cairo, Tajawal, Almarai, Changa, Readex Pro, IBM Plex Sans Arabic, Rubik, Noto Kufi Arabic, all under the SIL Open Font License. Further fonts can be downloaded from Google Fonts on request.")
                 Text("Conversion and bundled fonts work with no network. Only a font download uses it.")

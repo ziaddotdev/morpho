@@ -1,7 +1,13 @@
 #!/usr/bin/env bash
 # Cross-compile FFmpeg 9.1 (GPL) for Android with libass, HarfBuzz, FriBidi,
-# FreeType, fontconfig, x264 and x265, and emit the ffmpeg/ffprobe binaries
-# as lib*.so files ready for app/src/main/jniLibs.
+# FreeType, fontconfig and x264, and emit the ffmpeg/ffprobe binaries as
+# lib*.so files ready for app/src/main/jniLibs.
+#
+# x265 is deliberately absent. Its arm assembly never assembled (clang reads
+# x265 4.1's -mcpu=armv8-a as a CPU name and rejects it), and with assembly off
+# it is the portable C path, which encodes HEVC far slower than H.264 on a
+# phone. A slow encoder is not worth shipping, so HEVC is decode-only here:
+# FFmpeg's native HEVC decoder needs no external library.
 #
 # Run on Linux (CI runner or a workstation) with the Android NDK installed.
 #   ANDROID_NDK_HOME=/path/to/android-ndk-r27c ./scripts/build-ffmpeg.sh
@@ -10,9 +16,6 @@
 #   app/src/main/jniLibs/<abi>/libffmpeg.so
 #   app/src/main/jniLibs/<abi>/libffprobe.so
 #   build/sizes.txt      (stripped bytes per component per ABI)
-#
-# NOT VERIFIED BY A COMPILE YET. Written to run on a runner; the first run will
-# almost certainly need one or two flag fixes, most likely in x265 on armv7.
 set -euo pipefail
 
 # ---------------------------------------------------------------- pinned versions
@@ -23,7 +26,6 @@ FONTCONFIG_VERSION=${FONTCONFIG_VERSION:-2.15.0}
 HARFBUZZ_VERSION=${HARFBUZZ_VERSION:-10.1.0}
 FRIBIDI_VERSION=${FRIBIDI_VERSION:-1.0.16}
 LIBASS_VERSION=${LIBASS_VERSION:-0.17.5}       # confirmed current (June 2026)
-X265_VERSION=${X265_VERSION:-4.1}
 X264_COMMIT=${X264_COMMIT:-}                   # empty = tip of stable branch
 ANDROID_API=${ANDROID_API:-24}
 ABIS=${ABIS:-"arm64-v8a armeabi-v7a"}
@@ -183,31 +185,6 @@ build_x264() {
     make -j"$JOBS" && make install )
 }
 
-build_x265() {
-  say "x265 $X265_VERSION"
-  fetch "https://bitbucket.org/multicoreware/x265_git/get/$X265_VERSION.tar.gz" "x265.tar.gz"
-  [ -d "$SRC/x265-$X265_VERSION" ] || tar -xf "$SRC/x265.tar.gz" -C "$SRC"
-  local dir
-  dir=$(find "$SRC" -maxdepth 1 -type d -name 'multicoreware-x265_git-*' | head -1)
-  [ -n "$dir" ] || { echo "x265 source dir not found"; exit 1; }
-  # x265 4.1's arm assembly does not assemble with the NDK's clang: its .S files ask for
-  # -mcpu=armv8-a, which clang reads as a CPU name and rejects for aarch64 ("unknown target CPU
-  # 'armv8-a'"), and pinning CMAKE_ASM_COMPILER to the NDK wrapper did not move it off the host
-  # x86 assembler. Two attempts spent; assembly is off for both ABIs so the build can finish.
-  # Consequence: x265 here is the portable C path, so HEVC encoding is slow. The app must keep
-  # H.264 as the default output and label HEVC as the slow path.
-  local assembly=OFF
-  cmake -S "$dir/source" -B "$dir/build-$ABI" \
-    -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
-    -DANDROID_ABI="$ABI" -DANDROID_PLATFORM="android-$ANDROID_API" \
-    -DCMAKE_INSTALL_PREFIX="$PREFIX" -DCMAKE_BUILD_TYPE=Release \
-    -DENABLE_SHARED=OFF -DENABLE_CLI=OFF -DENABLE_ASSEMBLY=$assembly \
-    -DHIGH_BIT_DEPTH=OFF -DENABLE_PIC=ON \
-    -DCMAKE_C_FLAGS="$COMMON_CFLAGS" -DCMAKE_CXX_FLAGS="$COMMON_CFLAGS"
-  cmake --build "$dir/build-$ABI" -j"$JOBS"
-  cmake --install "$dir/build-$ABI"
-}
-
 build_ffmpeg() {
   say "ffmpeg $FFMPEG_VERSION"
   fetch "https://ffmpeg.org/releases/ffmpeg-$FFMPEG_VERSION.tar.xz" "ffmpeg.tar.xz"
@@ -219,7 +196,7 @@ build_ffmpeg() {
       --sysroot="$SYSROOT" --enable-cross-compile \
       --pkg-config-flags=--static --pkgconfigdir=$PREFIX/lib/pkgconfig \
       --enable-gpl --enable-version3 \
-      --enable-libx264 --enable-libx265 \
+      --enable-libx264 \
       --enable-libass --enable-libfreetype --enable-libfontconfig \
       --enable-libharfbuzz --enable-libfribidi \
       --enable-ffmpeg --enable-ffprobe --disable-ffplay \
@@ -252,7 +229,7 @@ sizes() {
     echo "abi $ABI"
     for lib in libavcodec.a libavformat.a libavfilter.a libavutil.a libswscale.a libswresample.a \
                libass.a libharfbuzz.a libfreetype.a libfontconfig.a libfribidi.a \
-               libx264.a libx265.a libexpat.a; do
+               libx264.a libexpat.a; do
       f=$(find "$PREFIX/lib" -maxdepth 1 -name "$lib" | head -1)
       [ -n "$f" ] && printf '  %-18s %8.2f MB\n' "$lib" "$(stat -c%s "$f" | awk '{print $1/1048576}')"
     done
@@ -273,7 +250,6 @@ main() {
     build_fribidi
     build_libass
     build_x264
-    build_x265
     build_ffmpeg
     copy_binaries
     sizes
