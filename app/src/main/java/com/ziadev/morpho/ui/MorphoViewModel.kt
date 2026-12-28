@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.ziadev.morpho.core.Catalog
+import com.ziadev.morpho.core.MediaStoreSaver
 import com.ziadev.morpho.core.Prefs
 import com.ziadev.morpho.core.Commands
 import com.ziadev.morpho.core.Container
@@ -205,7 +206,7 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
         }
         result.onSuccess { (file, info) ->
             val kind = when {
-                isImageName(displayName ?: uri.lastPathSegment.orEmpty()) -> Kind.IMAGE
+                isImageName(displayName ?: pickerName(getApplication(), uri) ?: uri.lastPathSegment.orEmpty()) -> Kind.IMAGE
                 info.hasVideo -> Kind.VIDEO
                 info.hasAudio -> Kind.AUDIO
                 else -> Kind.VIDEO
@@ -462,7 +463,7 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
                     }
                     val info = Probe.probe(app, target.absolutePath)
                     val kind = when {
-                        isImageName(picked ?: pickerName(app, uri) ?: "") -> Kind.IMAGE
+                        isImageName(name) -> Kind.IMAGE
                         info.hasVideo -> Kind.VIDEO
                         info.hasAudio -> Kind.AUDIO
                         else -> Kind.VIDEO
@@ -561,7 +562,7 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
     /** Runs every queued file, one after another, into the chosen destination. */
     fun startQueue() {
         val current = _state.value
-        val destination = current.destination ?: return
+        val destination = current.destination
         val container = current.container ?: Catalog.outputs(current.kind).firstOrNull() ?: return
         if (job?.isActive == true) return
         job = viewModelScope.launch {
@@ -579,7 +580,7 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
     /** The single active file, run into the destination already chosen. */
     fun startActive() {
         val current = _state.value
-        val destination = current.destination ?: return
+        val destination = current.destination
         val container = current.container ?: return
         val active = current.jobs.firstOrNull { it.id == current.activeJobId } ?: return
         if (job?.isActive == true) return
@@ -590,7 +591,7 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private suspend fun convertOne(app: Application, queued: QueueJob, container: Container, destination: Uri) {
+    private suspend fun convertOne(app: Application, queued: QueueJob, container: Container, destination: Uri?) {
         val work = File(app.cacheDir, "work").apply { mkdirs() }
         val output = File(work, "output-${queued.id}.${container.extension}")
         output.delete()
@@ -637,32 +638,39 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
                 Kind.IMAGE -> "image/*"
                 Kind.VIDEO -> "video/*"
             }
-            val tree = androidx.documentfile.provider.DocumentFile.fromTreeUri(app, destination)
-                ?: error("cannot open the chosen folder")
-            val target = tree.createFile(mime, name) ?: error("cannot create \"$name\" in the chosen folder")
-            withContext(Dispatchers.IO) {
-                val out = if (target != null) {
-                    app.contentResolver.openOutputStream(target.uri)
+            // Two destinations: the folder the user picked, or - when they picked none - the
+            // platform's Downloads collection, which is how LOADERS saves and why its player can
+            // always read the file back.
+            val savedUri: Uri? = withContext(Dispatchers.IO) {
+                if (destination != null) {
+                    val tree = androidx.documentfile.provider.DocumentFile.fromTreeUri(app, destination)
+                        ?: error("cannot open the chosen folder")
+                    val target = tree.createFile(mime, name)
+                        ?: error("cannot create \"$name\" in the chosen folder")
+                    app.contentResolver.openOutputStream(target.uri)?.use { stream ->
+                        output.inputStream().use { it.copyTo(stream) }
+                    } ?: error("cannot write to the chosen folder")
+                    target.uri
                 } else {
-                    error("cannot write to the chosen folder")
+                    MediaStoreSaver.save(app, output, stem, container.extension, mime)
+                        ?: error("cannot save to Downloads")
                 }
-                out?.use { stream -> output.inputStream().use { it.copyTo(stream) } }
-                    ?: error("cannot write to the chosen folder")
             }
+            val savedName = if (destination != null) name else "$stem.${container.extension}"
             updateJob(queued.id) {
-                it.copy(status = JobStatus.DONE, progress = 1f, stage = Stage.SAVING, outputName = target?.name ?: name)
+                it.copy(status = JobStatus.DONE, progress = 1f, stage = Stage.SAVING, outputName = savedName)
             }
             record(
                 HistoryEntry(
-                    name = target?.name ?: name,
+                    name = savedName,
                     format = Catalog.formatLabel(container, isArabicApp()),
-                    sizeBytes = target?.length() ?: output.length(),
+                    sizeBytes = output.length(),
                     finishedAt = System.currentTimeMillis(),
-                    uri = target?.uri?.toString(),
+                    uri = savedUri?.toString(),
                     ok = true,
                 )
             )
-            _state.update { it.copy(lastOutput = target?.uri?.toString() ?: destination.toString()) }
+            _state.update { it.copy(lastOutput = savedUri?.toString() ?: destination?.toString()) }
         } catch (e: Exception) {
             updateJob(queued.id) {
                 it.copy(status = JobStatus.FAILED, progress = null, error = e.message ?: "conversion failed")

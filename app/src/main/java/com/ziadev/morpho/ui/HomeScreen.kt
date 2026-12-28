@@ -272,7 +272,7 @@ private fun ConvertTab(
 private fun ConvertButton(state: UiState, vm: MorphoViewModel, onPickDestination: () -> Unit) {
     val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     LoadersButton(
-        onClick = { if (state.destination == null) onPickDestination() else vm.startActive() },
+        onClick = { vm.startActive() },
         interactionSource = interaction,
         modifier = Modifier.fillMaxWidth(),
     ) { Text(stringResource(R.string.convert)) }

@@ -102,6 +102,22 @@ fun MorphoApp(vm: MorphoViewModel = viewModel()) {
 
     playing?.let { entry ->
         val target = remember(entry) { vm.resolveSavedFile(entry) }
+        val facts = listOf(
+            entry.format,
+            android.text.format.Formatter.formatShortFileSize(context, entry.sizeBytes),
+            java.text.SimpleDateFormat("yyyy-MM-dd  HH:mm", java.util.Locale.US)
+                .format(java.util.Date(entry.finishedAt)),
+        ).joinToString(" · ")
+        // A still opens as a still; only audio and video go to the player.
+        if (entry.format.uppercase() in setOf("JPG", "JPEG", "PNG", "WEBP", "BMP", "TIFF", "GIF")) {
+            com.ziadev.morpho.ui.ImageViewerScreen(
+                uri = target?.toString().orEmpty(),
+                title = entry.name,
+                info = facts,
+                onBack = { playing = null },
+            )
+            return
+        }
         val playerVm = remember(entry) {
             com.ziadev.morpho.ui.player.PlayerViewModel().apply {
                 prepare(
