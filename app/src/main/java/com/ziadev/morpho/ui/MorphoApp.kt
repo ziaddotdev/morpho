@@ -528,7 +528,7 @@ private fun AboutDialog(onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
-        title = { Text("Morpho 0.1.0") },
+        title = { Text("Morpho 0.1.1") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("GPL-3.0. Built on FFmpeg 9.1 (GPL) with libass, HarfBuzz, FriBidi, FreeType, fontconfig, x264, libvpx, LAME, libopus and libvorbis.")
