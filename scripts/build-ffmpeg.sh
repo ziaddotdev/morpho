@@ -200,7 +200,7 @@ build_x265() {
     # clang wants for an architecture. Scoped to this source tree, after extraction.
     grep -rl -- '-mcpu=armv8-a' "$dir" 2>/dev/null | while read -r f; do
       sed -i 's/-mcpu=armv8-a/-march=armv8-a/g' "$f"
-    done
+    done || true
   fi
   cmake -S "$dir/source" -B "$dir/build-$ABI" \
     -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
