@@ -1,7 +1,67 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">morpho</string>
-    <string name="pick_file">اختار ملف</string>
-    <string name="convert">حوّل</string>
     <string name="about">عن التطبيق</string>
+    <string name="settings">الإعدادات</string>
+    <string name="close">تمام</string>
+    <string name="cancel">إلغاء</string>
+    <string name="convert">حوّل</string>
+
+    <string name="intro_title">حوّل الفيديو والصوت والصور</string>
+    <string name="intro_body">كل حاجة بتشتغل على الموبايل. مفيش رفع، مفيش حساب، مفيش سيرفر. الخطوط المرفقة بتشتغل من غير نت؛ اللي بتنزّله من Google Fonts هو الحاجة الوحيدة اللي بتستخدم النت.</string>
+    <string name="intro_formats">%1$d صيغة بتحوّل الاتجاهين، %2$d قراءة بس، %3$d كتابة بس. الترميز كله على المعالج: x264 وVP8 وVP9 للفيديو، وMP3 وOpus وVorbis وAAC وFLAC وغيرها للصوت.</string>
+    <string name="pick_file">اختار ملف</string>
+
+    <string name="source">الملف</string>
+    <string name="source_meta">%1$s · %2$d ثانية · %3$s ميجا</string>
+    <string name="video_line">فيديو: %1$s</string>
+    <string name="audio_line">صوت: %1$s</string>
+    <string name="subtitle_tracks">%1$d مسار ترجمة في الملف</string>
+
+    <string name="container">الصيغة</string>
+    <string name="video_codec">ترميز الفيديو</string>
+    <string name="audio_codec">ترميز الصوت</string>
+    <string name="re_encode">إعادة ترميز</string>
+    <string name="copy_video">نسخ الفيديو</string>
+    <string name="re_encode_audio">إعادة ترميز الصوت</string>
+    <string name="copy_audio">نسخ الصوت</string>
+    <string name="no_audio">بدون صوت</string>
+    <string name="start_s">البداية (ث)</string>
+    <string name="end_s">النهاية (ث)</string>
+    <string name="frame_rate">معدل الإطارات (فاضي = توقيت المصدر)</string>
+    <string name="frame_rate_note">لو سِبته فاضي، توقيتات المصدر بتعدّي زي ما هي. لو حطيت رقم، بيتفرض معدل ثابت والبرنامج هيضيف أو يشيل إطارات عشان يوصله.</string>
+
+    <string name="burn_subtitles">اطبع الترجمة على الفيديو</string>
+    <string name="pick_subtitle">اختار ملف ترجمة (SRT أو VTT أو ASS)</string>
+    <string name="font_line">الخط: %1$s</string>
+    <string name="size_line">الحجم: %1$s</string>
+    <string name="auto">تلقائي</string>
+    <string name="direction_auto">الاتجاه: تلقائي</string>
+    <string name="progress">%1$d%%  %2$s</string>
+
+    <string name="fonts">الخطوط</string>
+    <string name="fonts_body">الخطوط المرفقة بتشتغل من غير نت. قايمة Google Fonts اختيارية: كل خط بيتنزّل بس لما تدوس عليه.</string>
+    <string name="search_fonts">دوّر على خط</string>
+    <string name="google_fonts">Google Fonts</string>
+    <string name="installed">متثبّت</string>
+    <string name="font_meta_kb">%1$d كيلوبايت · OFL</string>
+    <string name="font_origin_bundled"> · مرفق</string>
+    <string name="font_origin_downloaded"> · متنزّل</string>
+    <string name="font_origin_imported"> · مستورد</string>
+    <string name="download_cd">نزّل %1$s</string>
+
+    <string name="about_version">الإصدار %1$s. رخصة GPL-3.0. مبني على FFmpeg 9.1 (GPL) مع libass وHarfBuzz وFriBidi وFreeType وfontconfig وx264 وlibvpx وLAME وlibopus وlibvorbis.</string>
+    <string name="about_formats">%1$d صيغة بتحوّل الاتجاهين، %2$d قراءة بس، %3$d كتابة بس. الترميز كله على المعالج.</string>
+    <string name="about_fonts">الخطوط: Noto Naskh Arabic وAmiri وCairo وTajawal وAlmarai وChanga وReadex Pro وIBM Plex Sans Arabic وRubik وNoto Kufi Arabic، كلها برخصة SIL Open Font License. وأي خط تاني ينفع يتنزّل من Google Fonts عند الطلب.</string>
+    <string name="about_offline">التحويل والخطوط المرفقة بيشتغلوا من غير نت. تنزيل خط هو الحاجة الوحيدة اللي بتستخدمه.</string>
+    <string name="made_by">صنع بكل حب بواسطة زياد يحيى</string>
+
+    <string name="settings_title">الإعدادات</string>
+    <string name="settings_language">اللغة</string>
+    <string name="language_system">لغة النظام</string>
+    <string name="language_english">English</string>
+    <string name="language_arabic">العربية</string>
+    <string name="settings_default_format">صيغة الإخراج الافتراضية</string>
+    <string name="settings_default_font">خط الترجمة الافتراضي</string>
+    <string name="settings_version">الإصدار</string>
 </resources>

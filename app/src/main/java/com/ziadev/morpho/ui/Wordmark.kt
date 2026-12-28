@@ -1,8 +1,10 @@
 package com.ziadev.morpho.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -10,10 +12,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.painterResource
+import com.ziadev.morpho.R
 
 /**
  * The wordmark: "morpho", lowercase, Inter SemiBold, tracked tight. Text only, no
@@ -67,6 +74,36 @@ fun WordmarkShifted(
                 ),
             )
         }
+    }
+}
+
+/**
+ * «مورفو»: the Arabic wordmark, outlined from Noto Sans Arabic with a continuous taper,
+ * so it is the sibling of the Latin one rather than a different typeface's word. It
+ * carries no text of its own, so it never needs translating.
+ */
+@Composable
+fun WordmarkArabic(
+    modifier: Modifier = Modifier,
+    height: Dp = 20.dp,
+    color: Color = LocalContentColor.current,
+) {
+    Image(
+        painter = painterResource(R.drawable.wordmark_ar),
+        contentDescription = "morpho",
+        colorFilter = ColorFilter.tint(color),
+        modifier = modifier.height(height),
+    )
+}
+
+/** The wordmark for the language on screen: Arabic in Arabic, Latin everywhere else. */
+@Composable
+fun AppBarWordmark(modifier: Modifier = Modifier) {
+    val isArabic = LocalConfiguration.current.locales.get(0)?.language == "ar"
+    if (isArabic) {
+        WordmarkArabic(modifier = modifier, height = 22.dp)
+    } else {
+        Wordmark(modifier = modifier, size = 17.sp)
     }
 }
 

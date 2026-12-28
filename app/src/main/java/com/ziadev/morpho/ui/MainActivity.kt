@@ -1,5 +1,6 @@
 package com.ziadev.morpho.ui
 
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -12,6 +13,11 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        // The language chosen in settings, applied before anything is inflated.
+        super.attachBaseContext(com.ziadev.morpho.core.Prefs.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)

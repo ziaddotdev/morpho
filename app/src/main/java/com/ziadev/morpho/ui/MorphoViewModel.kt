@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.ziadev.morpho.core.Catalog
+import com.ziadev.morpho.core.Prefs
 import com.ziadev.morpho.core.Commands
 import com.ziadev.morpho.core.Container
 import com.ziadev.morpho.core.ConversionRequest
@@ -83,7 +84,15 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun refreshFonts() = viewModelScope.launch(Dispatchers.IO) {
         val fonts = Fonts.available(getApplication())
-        _state.update { it.copy(fonts = fonts, selectedFont = it.selectedFont ?: fonts.firstOrNull()) }
+        val preferredFont = Prefs.defaultFont(getApplication())
+        _state.update {
+            it.copy(
+                fonts = fonts,
+                selectedFont = it.selectedFont
+                    ?: fonts.firstOrNull { f -> f.family == preferredFont }
+                    ?: fonts.firstOrNull(),
+            )
+        }
     }
 
     fun pickInput(uri: Uri, displayName: String?) = viewModelScope.launch {
@@ -107,7 +116,9 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
                 else -> Kind.VIDEO
             }
             val containers = Catalog.outputs(kind)
-            val container = containers.firstOrNull()
+            // The default output format from settings wins, if this file can use it.
+            val preferred = Prefs.defaultContainer(getApplication())
+            val container = containers.firstOrNull { it.id == preferred } ?: containers.firstOrNull()
             _state.update {
                 it.copy(
                     loading = false,
