@@ -274,13 +274,15 @@ build_libvpx() {
   esac
   ( cd "$SRC/libvpx-$VPX_VERSION"
     # libvpx's configure has no --extra-ldflags; LDFLAGS in the environment is how it takes them.
+    # It also compiles its probes with -Werror, and COMMON_CFLAGS' -D__ANDROID_API__=24 is a
+    # redefinition of what the NDK wrapper already defines, so libvpx gets a reduced cflags line.
     # The page-size flag matters for the final link (libffmpeg.so), which is ours, not libvpx's.
     CROSS="$TOOLCHAIN/bin/llvm-" LDFLAGS="$PAGE_FLAGS" \
     ./configure --target="$target" --prefix="$PREFIX" --libc="$SYSROOT" \
       --disable-shared --enable-static --disable-examples --disable-tools \
       --disable-docs --disable-unit-tests --disable-decode-perf-tests \
       --disable-encode-perf-tests \
-      --extra-cflags="$COMMON_CFLAGS $ABI_FLAGS" \
+      --extra-cflags="-O3 -fPIC -DANDROID $ABI_FLAGS" \
       || { echo "--- libvpx config.log tail ---"; tail -40 config.log; exit 1; }
     make -j"$JOBS" && make install )
 }
