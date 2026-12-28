@@ -108,4 +108,5 @@
     <string name="section_output">Output</string>
     <string name="section_timing">Timing</string>
     <string name="section_subtitles">Subtitles</string>
+    <string name="file_name_label">File name</string>
 </resources>

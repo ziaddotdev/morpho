@@ -47,6 +47,7 @@ data class QueueJob(
     val kind: Kind,
     val sizeBytes: Long,
     val durationMs: Long,
+    val baseName: String = name.substringBeforeLast('.', name),
     val status: JobStatus = JobStatus.QUEUED,
     val progress: Float? = null,
     val stage: Stage = Stage.READING,
@@ -417,6 +418,9 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setActiveJob(id: Long) = _state.update { it.copy(activeJobId = id) }
 
+    /** The name typed in the file card. Stored as typed; cleaned when it is used. */
+    fun setJobName(id: Long, text: String) = updateJob(id) { it.copy(baseName = text) }
+
     fun setDestination(uri: Uri) = _state.update { it.copy(destination = uri) }
 
     fun removeJob(id: Long) = _state.update { current ->
@@ -498,7 +502,12 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
                 updateJob(queued.id) { it.copy(progress = fraction, speed = p.speed) }
             }
             updateJob(queued.id) { it.copy(stage = Stage.SAVING, progress = 1f) }
-            val name = queued.file.nameWithoutExtension + "-morpho." + container.extension
+            // What the user typed, cleaned; the original name if they left it empty. The
+            // extension always comes from the format they picked.
+            val stem = sanitizeName(queued.baseName)
+                .ifBlank { sanitizeName(queued.name.substringBeforeLast('.', queued.name)) }
+                .ifBlank { "morpho" }
+            val name = "$stem.${container.extension}"
             val target = androidx.documentfile.provider.DocumentFile.fromTreeUri(app, destination)
                 ?.createFile("video/mp4", name)
             withContext(Dispatchers.IO) {
@@ -522,6 +531,14 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
             output.delete()
         }
     }
+
+    /** Nothing a file system refuses, and nothing that could walk up a path. */
+    private fun sanitizeName(raw: String): String = raw
+        .replace(Regex("[\\\\/:*?\"<>|\\u0000-\\u001F]"), "")
+        .replace(Regex("\\s+"), " ")
+        .trim()
+        .trim('.')
+        .take(120)
 
     private fun updateJob(id: Long, block: (QueueJob) -> QueueJob) = _state.update { current ->
         current.copy(jobs = current.jobs.map { if (it.id == id) block(it) else it })

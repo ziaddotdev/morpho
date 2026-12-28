@@ -108,4 +108,5 @@
     <string name="section_output">الإخراج</string>
     <string name="section_timing">التوقيت</string>
     <string name="section_subtitles">الترجمة</string>
+    <string name="file_name_label">اسم الملف</string>
 </resources>
