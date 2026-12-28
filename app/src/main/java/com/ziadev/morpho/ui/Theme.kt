@@ -108,19 +108,36 @@ val ArabicBody: TextStyle = TextStyle(
     fontWeight = FontWeight.Normal,
 )
 
+/** Spacing scale, the same one LOADERS runs on. */
+object Space {
+    val xxs = 4.dp
+    val xs = 8.dp
+    val sm = 12.dp
+    val md = 16.dp
+    val lg = 24.dp
+    val xl = 32.dp
+}
+
+/**
+ * The type scale LOADERS runs on, kept whole: sizes, weights and line heights are the
+ * same, only the family changes between Latin and Arabic.
+ */
 private val MorphoTypography = Typography(
-    headlineSmall = TextStyle(
-        fontFamily = InterFamily,
-        fontSize = 23.sp,
-        lineHeight = 29.sp,
-        fontWeight = FontWeight.SemiBold,
-        letterSpacing = (-0.4).sp,
-    ),
-    titleMedium = TextStyle(fontFamily = InterFamily, fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
-    bodyLarge = TextStyle(fontFamily = InterFamily, fontSize = 15.sp, lineHeight = 24.sp),
-    bodyMedium = TextStyle(fontFamily = InterFamily, fontSize = 13.5.sp, lineHeight = 21.sp),
+    displayLarge = TextStyle(fontFamily = InterFamily, fontSize = 57.sp, lineHeight = 64.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.25).sp),
+    displayMedium = TextStyle(fontFamily = InterFamily, fontSize = 45.sp, lineHeight = 52.sp, fontWeight = FontWeight.Bold),
+    displaySmall = TextStyle(fontFamily = InterFamily, fontSize = 32.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold),
+    headlineLarge = TextStyle(fontFamily = InterFamily, fontSize = 32.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold),
+    headlineMedium = TextStyle(fontFamily = InterFamily, fontSize = 26.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold),
+    headlineSmall = TextStyle(fontFamily = InterFamily, fontSize = 22.sp, lineHeight = 32.sp, fontWeight = FontWeight.SemiBold),
+    titleLarge = TextStyle(fontFamily = InterFamily, fontSize = 20.sp, lineHeight = 29.sp, fontWeight = FontWeight.Bold),
+    titleMedium = TextStyle(fontFamily = InterFamily, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold),
+    titleSmall = TextStyle(fontFamily = InterFamily, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold),
+    bodyLarge = TextStyle(fontFamily = InterFamily, fontSize = 16.sp, lineHeight = 25.sp),
+    bodyMedium = TextStyle(fontFamily = InterFamily, fontSize = 14.sp, lineHeight = 22.sp),
     bodySmall = TextStyle(fontFamily = InterFamily, fontSize = 12.sp, lineHeight = 18.sp),
-    labelLarge = TextStyle(fontFamily = InterFamily, fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
+    labelLarge = TextStyle(fontFamily = InterFamily, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold),
+    labelMedium = TextStyle(fontFamily = InterFamily, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium),
+    labelSmall = TextStyle(fontFamily = InterFamily, fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium),
 )
 
 /**

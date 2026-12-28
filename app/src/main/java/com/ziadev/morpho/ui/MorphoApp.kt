@@ -98,14 +98,23 @@ fun MorphoApp(vm: MorphoViewModel = viewModel()) {
         return
     }
 
-    val pickMedia = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri != null) vm.pickInput(uri, uri.lastPathSegment)
+    val pickFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris: List<Uri> ->
+        if (uris.isNotEmpty()) vm.addFiles(uris)
     }
     val pickSubtitle = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) vm.pickSubtitle(uri, uri.lastPathSegment)
     }
-    val createOutput = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri: Uri? ->
-        if (uri != null) vm.run(uri)
+    // One destination for the queue: the folder the results land in.
+    val pickDestination = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                )
+            }
+            vm.setDestination(uri)
+        }
     }
 
     Scaffold(
@@ -119,43 +128,37 @@ fun MorphoApp(vm: MorphoViewModel = viewModel()) {
             )
         },
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Spacer(Modifier.height(4.dp))
-
-            if (state.inputFile == null) {
-                IntroCard(onPick = { pickMedia.launch(arrayOf("*/*")) })
-            } else {
-                SourceCard(state)
-                OutputSection(vm, state)
-                TimingSection(vm, state)
-                SubtitleSection(vm, state, onPickSubtitle = { pickSubtitle.launch(arrayOf("*/*")) }, onPickFont = { showFonts = true })
-                RunSection(
-                    state = state,
-                    onRun = {
-                        val ext = state.container?.extension ?: "mp4"
-                        createOutput.launch(vm.suggestedName(ext))
-                    },
-                    onCancel = vm::cancel,
-                )
-            }
-
-            state.error?.let { message ->
-                Surface(color = MaterialTheme.colorScheme.errorContainer, shape = RoundedCornerShape(12.dp)) {
-                    Text(message, Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium)
-                }
-            }
-            state.message?.let { message ->
-                Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-
-            Spacer(Modifier.height(24.dp))
+        Box(Modifier.fillMaxSize().padding(padding)) {
+            HomeScreen(
+                state = state,
+                vm = vm,
+                onPickFiles = { pickFiles.launch(arrayOf("*/*")) },
+                onPickSubtitle = { pickSubtitle.launch(arrayOf("*/*")) },
+                onPickFont = { showFonts = true },
+                onPickDestination = { pickDestination.launch(null) },
+                onOpenOutput = { uri ->
+                    runCatching {
+                        context.startActivity(
+                            android.content.Intent(android.content.Intent.ACTION_VIEW)
+                                .setDataAndType(Uri.parse(uri), "video/*")
+                                .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        )
+                    }
+                },
+                onShareOutput = { uri ->
+                    runCatching {
+                        context.startActivity(
+                            android.content.Intent.createChooser(
+                                android.content.Intent(android.content.Intent.ACTION_SEND)
+                                    .setType("video/*")
+                                    .putExtra(android.content.Intent.EXTRA_STREAM, Uri.parse(uri))
+                                    .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION),
+                                null,
+                            )
+                        )
+                    }
+                },
+            )
         }
     }
 
