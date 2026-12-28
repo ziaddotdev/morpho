@@ -198,7 +198,7 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
         }
         result.onSuccess { (file, info) ->
             val kind = when {
-                isImageName(name) -> Kind.IMAGE
+                isImageName(displayName ?: uri.lastPathSegment.orEmpty()) -> Kind.IMAGE
                 info.hasVideo -> Kind.VIDEO
                 info.hasAudio -> Kind.AUDIO
                 else -> Kind.VIDEO
