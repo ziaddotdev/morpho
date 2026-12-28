@@ -138,7 +138,7 @@ fun SplashScreen() {
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF101010)),
+            .background(SplashSurface),
         contentAlignment = Alignment.Center,
     ) {
         val screenWidth = maxWidth
@@ -147,9 +147,9 @@ fun SplashScreen() {
             // 1.45x the Latin word's ink height: the Arabic mark reads smaller than its own
             // height, so parity looked small on a real screen.
             val inkHeight = latinSize * LATIN_INK_HEIGHT * ARABIC_SPLASH_SCALE
-            WordmarkArabic(height = inkHeight / ARABIC_INK_RATIO, color = Color(0xFFF5F5F5))
+            WordmarkArabic(height = inkHeight / ARABIC_INK_RATIO, color = SplashMark)
         } else {
-            WordmarkShifted(size = latinSize, color = Color(0xFFF5F5F5))
+            WordmarkShifted(size = latinSize, color = SplashMark)
         }
     }
 }

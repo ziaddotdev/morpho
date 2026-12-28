@@ -15,8 +15,8 @@ android {
         applicationId = "com.ziadev.morpho"
         minSdk = 24
         targetSdk = 36
-        versionCode = 17
-        versionName = "0.2.2"
+        versionCode = 18
+        versionName = "0.2.3"
 
         ndk {
             // the two ABIs the native build produces
@@ -98,6 +98,9 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.documentfile:documentfile:1.0.1")
+    // The same player stack LOADERS uses for its in-app player.
+    implementation("androidx.media3:media3-exoplayer:1.11.2")
+    implementation("androidx.media3:media3-ui:1.11.2")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
 
     debugImplementation("androidx.compose.ui:ui-tooling")

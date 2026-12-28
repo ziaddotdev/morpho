@@ -81,7 +81,7 @@ import java.util.Locale
 
 /** One card shape and one border, the way LOADERS draws them: flat, outlined, no shadow. */
 @Composable
-private fun FlatCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+internal fun FlatCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     // LOADERS' card, as it is there: the large radius, a hairline outline, the low surface,
     // and no elevation at all.
     Surface(
@@ -171,6 +171,7 @@ fun HomeScreen(
     onPickDestination: () -> Unit,
     onOpenOutput: (String) -> Unit,
     onShareOutput: (String) -> Unit,
+    onPlay: (HistoryEntry) -> Unit = {},
 ) {
     var tab by rememberSaveable { mutableStateOf(0) }
     val active = state.jobs.firstOrNull { it.id == state.activeJobId } ?: state.jobs.firstOrNull()
@@ -187,7 +188,7 @@ fun HomeScreen(
                 when (which) {
                     0 -> ConvertTab(state, vm, active, onPickFiles, onPickSubtitle, onPickFont, onPickDestination, onOpenOutput, onShareOutput)
                     1 -> QueueTab(state, vm, onPickFiles, onPickDestination)
-                    else -> HistoryTab(state, vm)
+                    else -> HistoryTab(state, vm, onPlay)
                 }
             }
         }
@@ -785,7 +786,7 @@ private fun SkeletonRow() {
 /* ---------- 7. what has already been converted ---------- */
 
 @Composable
-private fun HistoryTab(state: UiState, vm: MorphoViewModel) {
+private fun HistoryTab(state: UiState, vm: MorphoViewModel, onPlay: (HistoryEntry) -> Unit) {
     val stamp = remember { java.text.SimpleDateFormat("yyyy-MM-dd  HH:mm", java.util.Locale.US) }
     Column(
         modifier = Modifier.fillMaxSize().padding(horizontal = Space.md),
@@ -813,10 +814,14 @@ private fun HistoryTab(state: UiState, vm: MorphoViewModel) {
             }
             state.history.forEach { entry ->
                 Surface(
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    shape = MaterialTheme.shapes.large,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
-                    modifier = Modifier.fillMaxWidth(),
+                    tonalElevation = 0.dp,
+                    shadowElevation = 0.dp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(enabled = entry.uri != null) { onPlay(entry) },
                 ) {
                     Column(Modifier.padding(Space.md), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {

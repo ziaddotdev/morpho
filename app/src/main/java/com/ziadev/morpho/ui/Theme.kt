@@ -100,6 +100,10 @@ val LoadersShapes = Shapes(
 
 val PillShape = RoundedCornerShape(50)
 
+/** The splash surface and its mark, LOADERS' dark background and on-surface. */
+val SplashSurface = Color(0xFF101010)
+val SplashMark = Color(0xFFF5F5F5)
+
 /** LOADERS' accent, as content: the brand yellow only reaches 1.8:1 on a light surface. */
 val AccentContent: Color
     @Composable get() = if (isSystemInDarkTheme()) Color(0xFFFFD400) else Color(0xFF7A5A00)

@@ -44,6 +44,7 @@ data class HistoryEntry(
     val format: String,
     val sizeBytes: Long,
     val finishedAt: Long,
+    val uri: String? = null,
     val ok: Boolean,
 )
 
@@ -138,6 +139,7 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
                 format = o.optString("format"),
                 sizeBytes = o.optLong("size"),
                 finishedAt = o.optLong("at"),
+                uri = o.optString("uri").takeIf { it.isNotBlank() },
                 ok = o.optBoolean("ok", true),
             )
         }
@@ -152,6 +154,7 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
                     .put("format", e.format)
                     .put("size", e.sizeBytes)
                     .put("at", e.finishedAt)
+                    .put("uri", e.uri ?: "")
                     .put("ok", e.ok)
             )
         }
@@ -398,6 +401,7 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
                         format = Catalog.formatLabel(container, isArabicApp()),
                         sizeBytes = written,
                         finishedAt = System.currentTimeMillis(),
+                        uri = outputUri.toString(),
                         ok = true,
                     )
                 )
@@ -631,6 +635,7 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
                     format = Catalog.formatLabel(container, isArabicApp()),
                     sizeBytes = target?.length() ?: output.length(),
                     finishedAt = System.currentTimeMillis(),
+                    uri = target?.uri?.toString(),
                     ok = true,
                 )
             )

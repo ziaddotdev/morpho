@@ -92,9 +92,26 @@ fun MorphoApp(vm: MorphoViewModel = viewModel()) {
     var showFonts by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    // The history entry open in the player, if any. Back closes the player, not the app.
+    var playing by remember { mutableStateOf<HistoryEntry?>(null) }
 
     if (showSettings) {
         SettingsScreen(onBack = { showSettings = false })
+        return
+    }
+
+    playing?.let { entry ->
+        PlayerScreen(
+            uri = entry.uri.orEmpty(),
+            title = entry.name,
+            info = listOf(
+                entry.format,
+                android.text.format.Formatter.formatShortFileSize(context, entry.sizeBytes),
+                java.text.SimpleDateFormat("yyyy-MM-dd  HH:mm", java.util.Locale.US)
+                    .format(java.util.Date(entry.finishedAt)),
+            ).joinToString(" · "),
+            onBack = { playing = null },
+        )
         return
     }
 
@@ -145,6 +162,7 @@ fun MorphoApp(vm: MorphoViewModel = viewModel()) {
                         )
                     }
                 },
+                onPlay = { entry -> playing = entry },
                 onShareOutput = { uri ->
                     runCatching {
                         context.startActivity(
