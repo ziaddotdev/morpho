@@ -71,6 +71,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ziadev.morpho.BuildConfig
+import com.ziadev.morpho.R
 import com.ziadev.morpho.core.Catalog
 import com.ziadev.morpho.core.Container
 import com.ziadev.morpho.core.Direction
