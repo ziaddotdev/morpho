@@ -856,7 +856,7 @@ private fun HistoryTab(state: UiState, vm: MorphoViewModel, onPlay: (HistoryEntr
                     shadowElevation = 0.dp,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable(enabled = entry.uri != null) { onPlay(entry) },
+                        .clickable { onPlay(entry) },
                 ) {
                     Column(Modifier.padding(Space.md), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {

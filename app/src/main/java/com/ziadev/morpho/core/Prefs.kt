@@ -16,6 +16,7 @@ object Prefs {
     private const val KEY_LANGUAGE = "language"          // "system" | "en" | "ar"
     private const val KEY_CONTAINER = "default_container"
     private const val KEY_FONT = "default_font"
+    private const val KEY_DESTINATION = "destination"
 
     private fun prefs(context: Context) = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
@@ -33,6 +34,12 @@ object Prefs {
 
     fun setDefaultFont(context: Context, family: String?) =
         prefs(context).edit().apply { if (family == null) remove(KEY_FONT) else putString(KEY_FONT, family) }.apply()
+
+    /** The folder results go into, so history can find a saved file after a restart. */
+    fun destination(context: Context): String? = prefs(context).getString(KEY_DESTINATION, null)
+
+    fun setDestination(context: Context, uri: String?) =
+        prefs(context).edit().apply { if (uri == null) remove(KEY_DESTINATION) else putString(KEY_DESTINATION, uri) }.apply()
 
     /** The chosen locale, or null when the app should follow the phone. */
     fun locale(context: Context): Locale? = when (language(context)) {

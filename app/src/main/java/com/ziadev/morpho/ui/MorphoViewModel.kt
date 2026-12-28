@@ -129,6 +129,10 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(history = loadHistory()) }
     }
 
+    init {
+        restoredDestination()?.let { uri -> _state.update { it.copy(destination = uri) } }
+    }
+
     private fun loadHistory(): List<HistoryEntry> = runCatching {
         val raw = historyPrefs.getString("entries", null) ?: return emptyList()
         val array = org.json.JSONArray(raw)
@@ -517,7 +521,25 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
     /** The name typed in the file card. Stored as typed; cleaned when it is used. */
     fun setJobName(id: Long, text: String) = updateJob(id) { it.copy(baseName = text) }
 
-    fun setDestination(uri: Uri) = _state.update { it.copy(destination = uri) }
+    fun setDestination(uri: Uri) {
+        Prefs.setDestination(getApplication(), uri.toString())
+        _state.update { it.copy(destination = uri) }
+    }
+
+    /**
+     * The file a history row points at. Newer rows carry their own uri; older ones are found by
+     * name in the destination folder, which the app holds a persisted grant for.
+     */
+    fun resolveSavedFile(entry: HistoryEntry): Uri? {
+        entry.uri?.let { return runCatching { Uri.parse(it) }.getOrNull() }
+        val tree = _state.value.destination ?: return null
+        val dir = androidx.documentfile.provider.DocumentFile.fromTreeUri(getApplication(), tree) ?: return null
+        return dir.findFile(entry.name)?.uri
+    }
+
+    /** The destination survives a restart: a file saved earlier can still be found and played. */
+    private fun restoredDestination(): Uri? =
+        Prefs.destination(getApplication())?.let { runCatching { Uri.parse(it) }.getOrNull() }
 
     fun removeJob(id: Long) = _state.update { current ->
         current.copy(

@@ -101,8 +101,9 @@ fun MorphoApp(vm: MorphoViewModel = viewModel()) {
     }
 
     playing?.let { entry ->
+        val target = remember(entry) { vm.resolveSavedFile(entry) }
         PlayerScreen(
-            uri = entry.uri.orEmpty(),
+            uri = target?.toString().orEmpty(),
             title = entry.name,
             info = listOf(
                 entry.format,

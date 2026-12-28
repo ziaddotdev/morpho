@@ -2,6 +2,8 @@ package com.ziadev.morpho.ui
 
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -69,21 +71,41 @@ fun PlayerScreen(
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     var fullscreen by remember { mutableStateOf(false) }
     var isPlaying by remember { mutableStateOf(true) }
     var duration by remember { mutableLongStateOf(0L) }
     var position by remember { mutableLongStateOf(0L) }
-    var failed by remember { mutableStateOf(false) }
+
+    // Can the file actually be read? A grant that did not survive, or a file that was deleted,
+    // has to say so instead of showing a dead black rectangle.
+    val readable = remember(uri) {
+        runCatching { context.contentResolver.openFileDescriptor(android.net.Uri.parse(uri), "r")?.use { true } }.getOrNull() ?: false
+    }
+    var error by remember(uri) { mutableStateOf<String?>(if (readable) null else "مفيش صلاحية لقراءة الملف ده") }
 
     val player = remember(uri) {
-        ExoPlayer.Builder(context).build().apply {
+        if (!readable) null else ExoPlayer.Builder(context).build().apply {
             setMediaItem(MediaItem.fromUri(uri))
             prepare()
             playWhenReady = true
         }
     }
 
+    // The sound stops when the app goes to the background, and the position survives.
+    DisposableEffect(player, lifecycle) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            when (event) {
+                androidx.lifecycle.Lifecycle.Event.ON_STOP -> player?.pause()
+                else -> Unit
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+
     DisposableEffect(player) {
+        if (player == null) return@DisposableEffect onDispose { }
         val listener = object : Player.Listener {
             override fun onIsPlayingChanged(playing: Boolean) {
                 isPlaying = playing
@@ -93,11 +115,10 @@ fun PlayerScreen(
                 if (playbackState == Player.STATE_READY) {
                     duration = player.duration.coerceAtLeast(0L)
                 }
-                failed = playbackState == Player.STATE_ENDED && duration == 0L
             }
 
-            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-                failed = true
+            override fun onPlayerError(playbackError: androidx.media3.common.PlaybackException) {
+                error = "تعذّر التشغيل: ${playbackError.errorCodeName}"
             }
         }
         player.addListener(listener)
@@ -109,12 +130,18 @@ fun PlayerScreen(
 
     LaunchedEffect(player) {
         while (true) {
-            position = player.currentPosition.coerceAtLeast(0L)
+            position = player?.currentPosition?.coerceAtLeast(0L) ?: 0L
             kotlinx.coroutines.delay(250)
         }
     }
 
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    // Scrolls, so the controls are reachable on a short screen whatever the font scale is.
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .verticalScroll(rememberScrollState()),
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = Space.xs, vertical = Space.xs),
             verticalAlignment = Alignment.CenterVertically,
@@ -139,13 +166,13 @@ fun PlayerScreen(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .then(if (fullscreen) Modifier.weight(1f) else Modifier.height(220.dp))
+                .then(if (fullscreen) Modifier.height(420.dp) else Modifier.height(220.dp))
                 .padding(horizontal = Space.md)
                 .clip(RoundedCornerShape(22.dp))
                 .background(Color.Black),
             contentAlignment = Alignment.Center,
         ) {
-            AndroidView(
+            if (player != null) AndroidView(
                 factory = { ctx ->
                     PlayerView(ctx).apply {
                         useController = false
@@ -155,11 +182,12 @@ fun PlayerScreen(
                 },
                 modifier = Modifier.fillMaxSize(),
             )
-            if (failed) {
+            error?.let { message ->
                 Text(
-                    "تعذّر تشغيل الملف",
+                    message,
                     style = MaterialTheme.typography.bodyMedium,
                     color = Color(0xFFF5F5F5),
+                    modifier = Modifier.padding(Space.md),
                 )
             }
         }
@@ -179,17 +207,17 @@ fun PlayerScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Space.xs),
         ) {
-            IconButton(onClick = { player.seekTo((player.currentPosition - 10_000).coerceAtLeast(0)) }) {
+            IconButton(onClick = { player?.seekTo((player.currentPosition - 10_000).coerceAtLeast(0)) }) {
                 Icon(Icons.Filled.Replay10, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
             }
-            IconButton(onClick = { if (player.isPlaying) player.pause() else player.play() }) {
+            IconButton(onClick = { player?.let { if (it.isPlaying) it.pause() else it.play() } }) {
                 Icon(
                     if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurface,
                 )
             }
-            IconButton(onClick = { player.seekTo(player.currentPosition + 10_000) }) {
+            IconButton(onClick = { player?.seekTo(player.currentPosition + 10_000) }) {
                 Icon(Icons.Filled.Forward10, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
             }
             IconButton(onClick = { fullscreen = !fullscreen }) {
@@ -204,7 +232,7 @@ fun PlayerScreen(
         Slider(
             value = if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f,
             onValueChange = { fraction ->
-                if (duration > 0) player.seekTo((fraction * duration).toLong())
+                if (duration > 0) player?.seekTo((fraction * duration).toLong())
             },
             colors = SliderDefaults.colors(
                 thumbColor = MaterialTheme.colorScheme.secondary,
