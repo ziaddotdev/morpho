@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import com.ziadev.morpho.R
 
 /**
@@ -91,20 +92,31 @@ fun WordmarkArabic(
 ) {
     Image(
         painter = painterResource(R.drawable.wordmark_ar),
-        contentDescription = "morpho",
+        contentDescription = stringResource(R.string.app_name),
         colorFilter = ColorFilter.tint(color),
         modifier = modifier.height(height),
     )
 }
 
+/** Whether the app is being shown in Arabic right now. */
+@Composable
+fun isArabicLocale(): Boolean =
+    LocalConfiguration.current.locales.get(0)?.language == "ar"
+
+/**
+ * The Arabic wordmark is set in dp while the Latin one is set in sp, so the two can be
+ * matched optically. This is the one place that ratio lives: 22dp of Arabic against 17sp
+ * of Latin, scaled to whatever the Latin wordmark is set at.
+ */
+private fun arabicHeightFor(latin: TextUnit): Dp = (latin.value * 22f / 17f).dp
+
 /** The wordmark for the language on screen: Arabic in Arabic, Latin everywhere else. */
 @Composable
-fun AppBarWordmark(modifier: Modifier = Modifier) {
-    val isArabic = LocalConfiguration.current.locales.get(0)?.language == "ar"
-    if (isArabic) {
-        WordmarkArabic(modifier = modifier, height = 22.dp)
+fun AppBarWordmark(modifier: Modifier = Modifier, size: TextUnit = 17.sp) {
+    if (isArabicLocale()) {
+        WordmarkArabic(modifier = modifier, height = arabicHeightFor(size))
     } else {
-        Wordmark(modifier = modifier, size = 17.sp)
+        Wordmark(modifier = modifier, size = size)
     }
 }
 
@@ -117,6 +129,10 @@ fun SplashScreen() {
             .background(Color(0xFF0F2A26)),
         contentAlignment = Alignment.Center,
     ) {
-        WordmarkShifted(size = 46.sp, color = Color(0xFFFBFAF7))
+        if (isArabicLocale()) {
+            WordmarkArabic(height = arabicHeightFor(46.sp), color = Color(0xFFFBFAF7))
+        } else {
+            WordmarkShifted(size = 46.sp, color = Color(0xFFFBFAF7))
+        }
     }
 }
