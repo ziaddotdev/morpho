@@ -496,10 +496,11 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
             // The format row needs a format: fall back to the default in settings, then to
             // the first container this kind of file can use.
             val kind = added.firstOrNull()?.kind ?: Kind.VIDEO
-            val containers = if (current.containers.isEmpty()) Catalog.outputs(kind) else current.containers
+            // The formats follow the file that was just picked, not whatever was chosen before:
+            // keeping the old list is how an image ended up offered video containers.
+            val containers = Catalog.outputs(kind)
             val preferred = Prefs.defaultContainer(app)
-            val container = current.container
-                ?: containers.firstOrNull { it.id == preferred }
+            val container = containers.firstOrNull { it.id == preferred }
                 ?: containers.firstOrNull()
             current.copy(
                 probing = false,
@@ -508,10 +509,10 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
                 kind = kind,
                 containers = containers,
                 container = container,
-                videoCodecs = current.videoCodecs.ifEmpty { container?.let { Catalog.videoFor(it) }.orEmpty() },
-                videoCodec = current.videoCodec ?: container?.let { Catalog.videoFor(it).firstOrNull() },
-                audioCodecs = current.audioCodecs.ifEmpty { container?.let { Catalog.audioFor(it) }.orEmpty() },
-                audioCodec = current.audioCodec ?: container?.let { Catalog.audioFor(it).firstOrNull() },
+                videoCodecs = container?.let { Catalog.videoFor(it) }.orEmpty(),
+                videoCodec = container?.let { Catalog.videoFor(it).firstOrNull() },
+                audioCodecs = container?.let { Catalog.audioFor(it) }.orEmpty(),
+                audioCodec = container?.let { Catalog.audioFor(it).firstOrNull() },
             )
         }
     }

@@ -102,15 +102,21 @@ fun MorphoApp(vm: MorphoViewModel = viewModel()) {
 
     playing?.let { entry ->
         val target = remember(entry) { vm.resolveSavedFile(entry) }
-        PlayerScreen(
-            uri = target?.toString().orEmpty(),
-            title = entry.name,
-            info = listOf(
-                entry.format,
-                android.text.format.Formatter.formatShortFileSize(context, entry.sizeBytes),
-                java.text.SimpleDateFormat("yyyy-MM-dd  HH:mm", java.util.Locale.US)
-                    .format(java.util.Date(entry.finishedAt)),
-            ).joinToString(" · "),
+        val playerVm = remember(entry) {
+            com.ziadev.morpho.ui.player.PlayerViewModel().apply {
+                prepare(
+                    uri = target?.toString().orEmpty(),
+                    title = entry.name,
+                    container = entry.format,
+                    isAudioOnly = entry.format.startsWith("MP3") || entry.format.startsWith("M4A") ||
+                        entry.format.startsWith("WAV") || entry.format.startsWith("FLAC") ||
+                        entry.format.startsWith("OGG") || entry.format.startsWith("AAC"),
+                )
+            }
+        }
+        com.ziadev.morpho.ui.player.PlayerScreen(
+            viewModel = playerVm,
+            taskId = entry.name,
             onBack = { playing = null },
         )
         return
