@@ -261,7 +261,7 @@ private fun Picker(
 }
 
 @Composable
-private fun OutputSection(vm: MorphoViewModel, state: UiState) {
+internal fun OutputSection(vm: MorphoViewModel, state: UiState) {
     val container = state.container ?: return
     Section("Output") {
         Picker(
@@ -310,7 +310,7 @@ private fun OutputSection(vm: MorphoViewModel, state: UiState) {
 }
 
 @Composable
-private fun TimingSection(vm: MorphoViewModel, state: UiState) {
+internal fun TimingSection(vm: MorphoViewModel, state: UiState) {
     Section("Timing") {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedTextField(
@@ -347,7 +347,7 @@ private fun TimingSection(vm: MorphoViewModel, state: UiState) {
 }
 
 @Composable
-private fun SubtitleSection(
+internal fun SubtitleSection(
     vm: MorphoViewModel,
     state: UiState,
     onPickSubtitle: () -> Unit,
