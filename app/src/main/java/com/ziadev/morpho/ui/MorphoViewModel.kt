@@ -371,7 +371,7 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
                 }.getOrNull()?.takeIf { it > 0 } ?: output.length()
                 record(
                     HistoryEntry(
-                        name = current.outputName.ifBlank { output.name },
+                        name = output.name,
                         format = container.label,
                         sizeBytes = written,
                         finishedAt = System.currentTimeMillis(),
