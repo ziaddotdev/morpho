@@ -194,6 +194,14 @@ build_x265() {
   # that ABI only. arm64 keeps its assembly.
   local assembly=ON
   [ "$ABI" = "armeabi-v7a" ] && assembly=OFF
+  if [ "$assembly" = "ON" ]; then
+    # x265 4.1 asks the assembler for -mcpu=armv8-a. That is an architecture name, not a CPU, and
+    # the NDK's clang refuses it for aarch64 ("unknown target CPU 'armv8-a'"). -march is the flag
+    # clang wants for an architecture. Scoped to this source tree, after extraction.
+    grep -rl -- '-mcpu=armv8-a' "$dir" 2>/dev/null | while read -r f; do
+      sed -i 's/-mcpu=armv8-a/-march=armv8-a/g' "$f"
+    done
+  fi
   cmake -S "$dir/source" -B "$dir/build-$ABI" \
     -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
     -DANDROID_ABI="$ABI" -DANDROID_PLATFORM="android-$ANDROID_API" \
