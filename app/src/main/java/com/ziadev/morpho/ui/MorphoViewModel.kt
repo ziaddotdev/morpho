@@ -32,6 +32,29 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** Where one queued file stands. */
+enum class JobStatus { QUEUED, RUNNING, DONE, FAILED }
+
+/** Which part of the work is running, for the steps card. */
+enum class Stage { READING, CONVERTING, BURNING, SAVING }
+
+/** One file in the queue, with its own status, progress and result. */
+data class QueueJob(
+    val id: Long,
+    val uri: Uri,
+    val file: File,
+    val name: String,
+    val kind: Kind,
+    val sizeBytes: Long,
+    val durationMs: Long,
+    val status: JobStatus = JobStatus.QUEUED,
+    val progress: Float? = null,
+    val stage: Stage = Stage.READING,
+    val speed: String = "",
+    val outputName: String = "",
+    val error: String? = null,
+)
+
 /**
  * One screen, one state machine: pick, choose, burn, done.
  *
@@ -70,6 +93,10 @@ data class UiState(
     val message: String? = null,
     val error: String? = null,
     val lastOutput: String? = null,
+    val jobs: List<QueueJob> = emptyList(),
+    val activeJobId: Long? = null,
+    val destination: Uri? = null,
+    val probing: Boolean = false,
 )
 
 class MorphoViewModel(app: Application) : AndroidViewModel(app) {
@@ -302,6 +329,173 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
                 job = null
             }
         }
+    }
+
+    /** Adds files to the queue without starting anything: probe each one first. */
+    fun addFiles(uris: List<Uri>, names: List<String?> = emptyList()) = viewModelScope.launch {
+        val app = getApplication<Application>()
+        _state.update { it.copy(probing = true, error = null) }
+        val added = mutableListOf<QueueJob>()
+        uris.forEachIndexed { index, uri ->
+            val displayName = names.getOrNull(index)
+            val job = withContext(Dispatchers.IO) {
+                runCatching {
+                    val name = displayName ?: uri.lastPathSegment.orEmpty().substringAfterLast('/')
+                    val ext = name.substringAfterLast('.', "bin")
+                    val target = File(app.cacheDir, "input-${System.currentTimeMillis()}-$index.$ext")
+                    app.contentResolver.openInputStream(uri)!!.use { input ->
+                        target.outputStream().use { output -> input.copyTo(output) }
+                    }
+                    val info = Probe.probe(app, target.absolutePath)
+                    val kind = when {
+                        info.hasVideo -> Kind.VIDEO
+                        info.hasAudio -> Kind.AUDIO
+                        else -> Kind.VIDEO
+                    }
+                    QueueJob(
+                        id = System.currentTimeMillis() + index,
+                        uri = uri,
+                        file = target,
+                        name = name.ifBlank { target.name },
+                        kind = kind,
+                        sizeBytes = target.length(),
+                        durationMs = info.durationMs,
+                    )
+                }.getOrElse { e ->
+                    QueueJob(
+                        id = System.currentTimeMillis() + index,
+                        uri = uri,
+                        file = File(app.cacheDir, "unreadable-$index"),
+                        name = displayName ?: uri.lastPathSegment.orEmpty(),
+                        kind = Kind.VIDEO,
+                        sizeBytes = 0L,
+                        durationMs = 0L,
+                        status = JobStatus.FAILED,
+                        error = e.message ?: "could not read that file",
+                    )
+                }
+            }
+            added += job
+        }
+        _state.update { current ->
+            current.copy(
+                probing = false,
+                jobs = current.jobs + added,
+                activeJobId = current.activeJobId ?: added.firstOrNull()?.id,
+            )
+        }
+    }
+
+    fun setActiveJob(id: Long) = _state.update { it.copy(activeJobId = id) }
+
+    fun setDestination(uri: Uri) = _state.update { it.copy(destination = uri) }
+
+    fun removeJob(id: Long) = _state.update { current ->
+        current.copy(
+            jobs = current.jobs.filterNot { it.id == id },
+            activeJobId = if (current.activeJobId == id) current.jobs.firstOrNull { it.id != id }?.id else current.activeJobId,
+        )
+    }
+
+    fun retryJob(id: Long) = _state.update { current ->
+        current.copy(
+            jobs = current.jobs.map {
+                if (it.id == id) it.copy(status = JobStatus.QUEUED, error = null, progress = null) else it
+            },
+            activeJobId = id,
+        )
+    }
+
+    /** Runs every queued file, one after another, into the chosen destination. */
+    fun startQueue() {
+        val current = _state.value
+        val destination = current.destination ?: return
+        val container = current.container ?: Catalog.outputs(Kind.VIDEO).firstOrNull() ?: return
+        if (job?.isActive == true) return
+        job = viewModelScope.launch {
+            val app = getApplication<Application>()
+            current.jobs.filter { it.status == JobStatus.QUEUED || it.status == JobStatus.FAILED }
+                .forEach { queued ->
+                    _state.update { s -> s.copy(activeJobId = queued.id) }
+                    convertOne(app, queued, container, destination)
+                }
+            _state.update { it.copy(running = false) }
+            job = null
+        }
+    }
+
+    /** The single active file, run into the destination already chosen. */
+    fun startActive() {
+        val current = _state.value
+        val destination = current.destination ?: return
+        val container = current.container ?: return
+        val active = current.jobs.firstOrNull { it.id == current.activeJobId } ?: return
+        if (job?.isActive == true) return
+        job = viewModelScope.launch {
+            convertOne(getApplication(), active, container, destination)
+            _state.update { it.copy(running = false) }
+            job = null
+        }
+    }
+
+    private suspend fun convertOne(app: Application, queued: QueueJob, container: Container, destination: Uri) {
+        val work = File(app.cacheDir, "work").apply { mkdirs() }
+        val output = File(work, "output-${queued.id}.${container.extension}")
+        output.delete()
+        updateJob(queued.id) { it.copy(status = JobStatus.RUNNING, progress = null, stage = Stage.READING, error = null) }
+        _state.update { it.copy(running = true) }
+        try {
+            val info = withContext(Dispatchers.IO) { Probe.probe(app, queued.file.absolutePath) }
+            updateJob(queued.id) { it.copy(stage = Stage.CONVERTING, progress = 0f) }
+            val request = ConversionRequest(
+                input = queued.file,
+                info = info,
+                container = container,
+                videoMode = if (container.kind == Kind.AUDIO) TrackMode.DROP else TrackMode.CONVERT,
+                videoCodec = Catalog.videoFor(container).firstOrNull(),
+                audioMode = TrackMode.CONVERT,
+                audioCodec = Catalog.audioFor(container).firstOrNull(),
+                trimStartMs = null,
+                trimEndMs = null,
+                frameRate = null,
+                burn = null,
+                output = output,
+                workDir = work,
+            )
+            val args = Commands.build(request, null, Fonts.fontDir(app))
+            val totalMs = maxOf(1L, info.durationMs)
+            Tools.runWithProgress(app, "ffmpeg", args).collect { p ->
+                val fraction = (p.timeMs.toFloat() / totalMs).coerceIn(0f, 1f)
+                updateJob(queued.id) { it.copy(progress = fraction, speed = p.speed) }
+            }
+            updateJob(queued.id) { it.copy(stage = Stage.SAVING, progress = 1f) }
+            val name = queued.file.nameWithoutExtension + "-morpho." + container.extension
+            val target = androidx.documentfile.provider.DocumentFile.fromTreeUri(app, destination)
+                ?.createFile("video/mp4", name)
+            withContext(Dispatchers.IO) {
+                val out = if (target != null) {
+                    app.contentResolver.openOutputStream(target.uri)
+                } else {
+                    error("cannot write to the chosen folder")
+                }
+                out?.use { stream -> output.inputStream().use { it.copyTo(stream) } }
+                    ?: error("cannot write to the chosen folder")
+            }
+            updateJob(queued.id) {
+                it.copy(status = JobStatus.DONE, progress = 1f, stage = Stage.SAVING, outputName = target?.name ?: name)
+            }
+            _state.update { it.copy(lastOutput = target?.uri?.toString() ?: destination.toString()) }
+        } catch (e: Exception) {
+            updateJob(queued.id) {
+                it.copy(status = JobStatus.FAILED, progress = null, error = e.message ?: "conversion failed")
+            }
+        } finally {
+            output.delete()
+        }
+    }
+
+    private fun updateJob(id: Long, block: (QueueJob) -> QueueJob) = _state.update { current ->
+        current.copy(jobs = current.jobs.map { if (it.id == id) block(it) else it })
     }
 
     private fun UiState.trimEndMsOr(durationMs: Long): Long =
