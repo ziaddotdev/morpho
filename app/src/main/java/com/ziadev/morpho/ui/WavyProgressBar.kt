@@ -11,14 +11,15 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -36,6 +37,15 @@ import kotlin.math.sin
  * the same colours (secondary on surfaceContainerHighest) and the same 220ms FastOutSlowIn
  * chase for a determinate value. It is used in the converting state only.
  */
+/**
+ * LOADERS' own colours for this bar, not morpho's palette: the signature amber as the
+ * indicator and LOADERS' surfaceContainerHighest as the track, in both themes.
+ */
+private val IndicatorLight = Color(0xFFE5B900)
+private val IndicatorDark = Color(0xFFFFD400)
+private val TrackLight = Color(0xFFE2E0D8)
+private val TrackDark = Color(0xFF2E2E2E)
+
 private object WavySpecs {
     const val CYCLE_DURATION_MS = 1000
     const val TRACK_HEIGHT = 7
@@ -75,8 +85,9 @@ fun WavyProgressBar(
     modifier: Modifier = Modifier,
     reduceMotion: Boolean = rememberReduceMotion(),
 ) {
-    val indicator = MaterialTheme.colorScheme.secondary
-    val track = MaterialTheme.colorScheme.surfaceContainerHighest
+    val dark = isSystemInDarkTheme()
+    val indicator = if (dark) IndicatorDark else IndicatorLight
+    val track = if (dark) TrackDark else TrackLight
     val phase = rememberWavePhase(reduceMotion)
     val animated by animateFloatAsState(
         targetValue = (progress ?: 0f).coerceIn(0f, 1f),
