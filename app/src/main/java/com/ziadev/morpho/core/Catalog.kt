@@ -147,6 +147,14 @@ object Catalog {
     )
 
     fun container(id: String): Container = containers.first { it.id == id }
+
+    /**
+     * The format as it is shown in the interface. In Arabic the label is the format symbol
+     * alone (MP4, PNG, JPG): an English phrase like "PNG image" inside an Arabic screen is
+     * the same defect as an untranslated row title.
+     */
+    fun formatLabel(container: Container, arabic: Boolean): String =
+        if (arabic) container.id.uppercase() else container.label
     fun videoCodec(id: String): VideoCodec? = video.firstOrNull { it.id == id }
     fun audioCodec(id: String): AudioCodec? = audio.firstOrNull { it.id == id }
 

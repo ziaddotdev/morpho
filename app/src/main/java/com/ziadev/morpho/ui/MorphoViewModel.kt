@@ -395,7 +395,7 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
                 record(
                     HistoryEntry(
                         name = output.name,
-                        format = container.label,
+                        format = Catalog.formatLabel(container, isArabicApp()),
                         sizeBytes = written,
                         finishedAt = System.currentTimeMillis(),
                         ok = true,
@@ -628,7 +628,7 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
             record(
                 HistoryEntry(
                     name = target?.name ?: name,
-                    format = container.label,
+                    format = Catalog.formatLabel(container, isArabicApp()),
                     sizeBytes = target?.length() ?: output.length(),
                     finishedAt = System.currentTimeMillis(),
                     ok = true,
@@ -642,7 +642,7 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
             record(
                 HistoryEntry(
                     name = queued.baseName,
-                    format = container.label,
+                    format = Catalog.formatLabel(container, isArabicApp()),
                     sizeBytes = 0L,
                     finishedAt = System.currentTimeMillis(),
                     ok = false,
@@ -651,6 +651,13 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
         } finally {
             output.delete()
         }
+    }
+
+    /** Whether the interface is Arabic, for text the view model writes into history. */
+    private fun isArabicApp(): Boolean = when (Prefs.language(getApplication())) {
+        "ar" -> true
+        "en" -> false
+        else -> java.util.Locale.getDefault().language == "ar"
     }
 
     /** A still image, by extension: ffprobe calls it a video stream, the user does not. */

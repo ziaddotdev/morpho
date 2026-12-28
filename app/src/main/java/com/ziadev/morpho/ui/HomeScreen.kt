@@ -429,7 +429,8 @@ private fun SelectedState(
         ) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    state.container?.label ?: Catalog.outputs(job.kind).firstOrNull()?.label ?: "",
+                    state.container?.let { Catalog.formatLabel(it, isArabicLocale()) }
+                        ?: Catalog.outputs(job.kind).firstOrNull()?.let { Catalog.formatLabel(it, isArabicLocale()) } ?: "",
                     style = MaterialTheme.typography.titleMedium,
                 )
                 Text(stringResource(R.string.format_plays_everywhere), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -449,7 +450,7 @@ private fun SelectedState(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        Text(container.label, style = MaterialTheme.typography.bodyLarge)
+                        Text(Catalog.formatLabel(container, isArabicLocale()), style = MaterialTheme.typography.bodyLarge)
                         if (container.id == state.container?.id) {
                             Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         }

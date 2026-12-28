@@ -102,7 +102,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                     )
                     SettingsRow(
                         title = stringResource(R.string.settings_default_format),
-                        value = container?.let { id -> Catalog.containers.firstOrNull { it.id == id }?.label } ?: stringResource(R.string.auto),
+                        value = container?.let { id -> Catalog.containers.firstOrNull { it.id == id }?.let { Catalog.formatLabel(it, isArabicLocale()) } } ?: stringResource(R.string.auto),
                         onClick = { page = Page.FORMAT },
                     )
                     SettingsRow(
@@ -134,7 +134,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                         container = null; Prefs.setDefaultContainer(context, null); page = Page.MAIN
                     }
                     Catalog.outputs(Kind.VIDEO).forEach { c ->
-                        ChoiceRow(c.label, container == c.id) {
+                        ChoiceRow(Catalog.formatLabel(c, isArabicLocale()), container == c.id) {
                             container = c.id; Prefs.setDefaultContainer(context, c.id); page = Page.MAIN
                         }
                     }
