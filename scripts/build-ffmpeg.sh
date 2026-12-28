@@ -34,9 +34,13 @@ JOBS=${JOBS:-$(nproc)}
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 WORK=${WORK:-$ROOT/build/ffmpeg-android}
+# One source tree per ABI. These libraries build in-source, and config.status leaves config.h
+# untouched when its content does not change, so a shared tree hands the second ABI the first
+# ABI's object files: armv7 got aarch64 libexpat.a and ld.lld refused it.
+DL=$WORK/dl
 SRC=$WORK/src
 PREFIX_ROOT=$WORK/prefix
-mkdir -p "$SRC" "$PREFIX_ROOT"
+mkdir -p "$DL" "$SRC" "$PREFIX_ROOT"
 
 # 16 KB page alignment: mandatory for new Play uploads since Nov 2025.
 PAGE_FLAGS="-Wl,-z,max-page-size=16384"
@@ -46,12 +50,12 @@ say() { printf '\n=== %s\n' "$*"; }
 
 fetch() { # fetch <url> <tarball-name>
   local url=$1 out=$2
-  [ -f "$SRC/$out" ] || curl -fsSL --retry 3 -o "$SRC/$out" "$url"
+  [ -f "$DL/$out" ] || curl -fsSL --retry 3 -o "$DL/$out" "$url"
 }
 
 untar() { # untar <tarball> <dir>
   local t=$1 d=$2
-  [ -d "$SRC/$d" ] || tar -xf "$SRC/$t" -C "$SRC"
+  [ -d "$SRC/$d" ] || tar -xf "$DL/$t" -C "$SRC"
 }
 
 abi_env() { # abi_env <abi> ; sets TRIPLE ARCH CPU ABI_FLAGS
@@ -257,6 +261,8 @@ sizes() {
 main() {
   say "NDK $NDK"
   for ABI in $ABIS; do
+    SRC=$WORK/src-$ABI
+    mkdir -p "$SRC"
     abi_env "$ABI"
     say "abi $ABI  triple $TRIPLE  api $ANDROID_API"
     build_freetype
