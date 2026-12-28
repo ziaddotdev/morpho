@@ -156,16 +156,12 @@ object Catalog {
 
     /** The headline count, computed rather than typed. */
     fun summary(): Triple<Int, Int, Int> {
-        var both = 0
-        var inputOnly = 0
-        var outputOnly = 0
-        (containers + video + audio).forEach {
-            when (it.direction) {
-                Direction.BOTH -> both++
-                Direction.IN_ONLY -> inputOnly++
-                Direction.OUT_ONLY -> outputOnly++
-            }
-        }
-        return Triple(both, inputOnly, outputOnly)
+        val directions = containers.map { it.direction } +
+            video.map { it.direction } + audio.map { it.direction }
+        return Triple(
+            directions.count { it == Direction.BOTH },
+            directions.count { it == Direction.IN_ONLY },
+            directions.count { it == Direction.OUT_ONLY },
+        )
     }
 }

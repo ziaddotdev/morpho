@@ -89,19 +89,20 @@ object Tools {
         var frame = 0L
         var timeMs = 0L
         var speed = ""
-        process.inputStream.bufferedReader().forEachLine { line ->
+        // A plain read loop, not forEachLine: emit() is a suspend function and a lambda passed to
+        // forEachLine cannot call one.
+        val progressReader = process.inputStream.bufferedReader()
+        while (true) {
+            val line = progressReader.readLine() ?: break
             val i = line.indexOf('=')
-            if (i <= 0) return@forEachLine
+            if (i <= 0) continue
             val key = line.substring(0, i)
             val value = line.substring(i + 1).trim()
             when (key) {
                 "frame" -> value.toLongOrNull()?.let { frame = it }
                 "out_time_us", "out_time_ms" -> value.toLongOrNull()?.let { timeMs = it / 1000 }
                 "speed" -> speed = value
-                "progress" -> if (value == "end") { /* final flush below */ }
-            }
-            if (key == "progress") {
-                emit(Progress(frame = frame, timeMs = timeMs, speed = speed))
+                "progress" -> emit(Progress(frame = frame, timeMs = timeMs, speed = speed))
             }
         }
         val code = process.waitFor()
