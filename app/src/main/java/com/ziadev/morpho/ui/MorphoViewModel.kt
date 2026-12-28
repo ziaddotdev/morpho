@@ -336,7 +336,7 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
      * The name the picker showed, not the uri: a content:// uri ends in something like
      * "video:35218", which is what the row used to say.
      */
-    private fun displayName(app: Application, uri: Uri): String? = runCatching {
+    private fun pickerName(app: Application, uri: Uri): String? = runCatching {
         app.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
             ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
     }.getOrNull()
@@ -344,7 +344,7 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
     private fun declaredSize(app: Application, uri: Uri): Long = runCatching {
         app.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.SIZE), null, null, null)
             ?.use { cursor -> if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getLong(0) else 0L }
-    }.getOrDefault(0L)
+    }.getOrNull() ?: 0L
 
     /** Adds files to the queue without starting anything: probe each one first. */
     fun addFiles(uris: List<Uri>, names: List<String?> = emptyList()) = viewModelScope.launch {
@@ -355,7 +355,7 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
             val picked = names.getOrNull(index)
             val job = withContext(Dispatchers.IO) {
                 runCatching {
-                    val name = picked ?: displayName(app, uri) ?: uri.lastPathSegment.orEmpty().substringAfterLast('/')
+                    val name = picked ?: pickerName(app, uri) ?: uri.lastPathSegment.orEmpty().substringAfterLast('/')
                     val ext = name.substringAfterLast('.', "bin")
                     val target = File(app.cacheDir, "input-${System.currentTimeMillis()}-$index.$ext")
                     app.contentResolver.openInputStream(uri)!!.use { input ->
