@@ -274,14 +274,15 @@ build_libvpx() {
   esac
   ( cd "$SRC/libvpx-$VPX_VERSION"
     # libvpx's configure has no --extra-ldflags; LDFLAGS in the environment is how it takes them.
-    # --as=$CC: with CROSS pointing at the NDK's llvm- prefix, libvpx picks llvm-as as its ARM
-    # assembler, and llvm-as is the LLVM IR assembler, not a driver: it rejected -march/-mfpu/-I
-    # outright. The clang wrapper assembles .asm.S correctly.
+    # AS=$CC: with CROSS pointing at the NDK's llvm- prefix, libvpx falls back to ${CROSS}as, and
+    # llvm-as is the LLVM IR assembler, not a driver: it rejected -march/-mfpu/-I outright. The
+    # clang wrapper assembles .asm.S correctly. It has to be the AS variable; --as is only libvpx's
+    # x86 yasm/nasm choice and rejects anything else.
     # It also compiles its probes with -Werror, and COMMON_CFLAGS' -D__ANDROID_API__=24 is a
     # redefinition of what the NDK wrapper already defines, so libvpx gets a reduced cflags line.
     # The page-size flag matters for the final link (libffmpeg.so), which is ours, not libvpx's.
-    CROSS="$TOOLCHAIN/bin/llvm-" LDFLAGS="$PAGE_FLAGS" \
-    ./configure --target="$target" --prefix="$PREFIX" --libc="$SYSROOT" --as="$CC" \
+    CROSS="$TOOLCHAIN/bin/llvm-" LDFLAGS="$PAGE_FLAGS" AS="$CC" \
+    ./configure --target="$target" --prefix="$PREFIX" --libc="$SYSROOT" \
       --disable-shared --enable-static --disable-examples --disable-tools \
       --disable-docs --disable-unit-tests --disable-decode-perf-tests \
       --disable-encode-perf-tests \
