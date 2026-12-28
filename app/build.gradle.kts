@@ -15,8 +15,8 @@ android {
         applicationId = "com.ziadev.morpho"
         minSdk = 24
         targetSdk = 36
-        versionCode = 26
-        versionName = "0.3.1"
+        versionCode = 27
+        versionName = "1.0.0"
 
         ndk {
             // the two ABIs the native build produces
