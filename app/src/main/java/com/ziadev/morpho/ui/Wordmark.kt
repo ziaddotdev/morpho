@@ -13,7 +13,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -97,11 +96,6 @@ fun WordmarkArabic(
         modifier = modifier.height(height),
     )
 }
-
-/** Whether the app is being shown in Arabic right now. */
-@Composable
-fun isArabicLocale(): Boolean =
-    LocalConfiguration.current.locales.get(0)?.language == "ar"
 
 /**
  * The Arabic wordmark is set in dp while the Latin one is set in sp, so the two can be

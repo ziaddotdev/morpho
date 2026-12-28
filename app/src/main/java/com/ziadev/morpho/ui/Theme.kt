@@ -7,13 +7,18 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
 import com.ziadev.morpho.R
+import com.ziadev.morpho.core.Prefs
 
 // morpho's colour set. One primary (spruce), one accent (amber), warm neutrals,
 // and a dark scheme that keeps the same two hues rather than inverting them.
@@ -118,13 +123,56 @@ private val MorphoTypography = Typography(
     labelLarge = TextStyle(fontFamily = InterFamily, fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
 )
 
+/**
+ * Whether the interface is Arabic right now. The stored choice wins; "system" falls
+ * back to the locale the resources were built with, which is the same source the
+ * strings come from.
+ */
+@Composable
+fun isArabicLocale(): Boolean {
+    val context = LocalContext.current
+    return when (Prefs.language(context)) {
+        "ar" -> true
+        "en" -> false
+        else -> context.resources.configuration.locales.get(0)?.language == "ar"
+    }
+}
+
+/** Every style moved onto one family, so no screen keeps a stray Latin face. */
+private fun Typography.inFamily(family: FontFamily): Typography = Typography(
+    displayLarge = displayLarge.copy(fontFamily = family),
+    displayMedium = displayMedium.copy(fontFamily = family),
+    displaySmall = displaySmall.copy(fontFamily = family),
+    headlineLarge = headlineLarge.copy(fontFamily = family),
+    headlineMedium = headlineMedium.copy(fontFamily = family),
+    headlineSmall = headlineSmall.copy(fontFamily = family),
+    titleLarge = titleLarge.copy(fontFamily = family),
+    titleMedium = titleMedium.copy(fontFamily = family),
+    titleSmall = titleSmall.copy(fontFamily = family),
+    bodyLarge = bodyLarge.copy(fontFamily = family),
+    bodyMedium = bodyMedium.copy(fontFamily = family),
+    bodySmall = bodySmall.copy(fontFamily = family),
+    labelLarge = labelLarge.copy(fontFamily = family),
+    labelMedium = labelMedium.copy(fontFamily = family),
+    labelSmall = labelSmall.copy(fontFamily = family),
+)
+
 @Composable
 fun MorphoTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = if (isSystemInDarkTheme()) Dark else Light,
-        typography = MorphoTypography,
-        content = content,
-    )
+    val arabic = isArabicLocale()
+    // The activity's own configuration does not always carry the wrapped locale through
+    // to the view tree, so the direction is set here rather than hoped for.
+    CompositionLocalProvider(
+        LocalLayoutDirection provides if (arabic) LayoutDirection.Rtl else LayoutDirection.Ltr,
+    ) {
+        MaterialTheme(
+            colorScheme = if (isSystemInDarkTheme()) Dark else Light,
+            // Arabic is set in IBM Plex Sans Arabic, the face the design is drawn in,
+            // rather than left to the system fallback.
+            typography = if (arabic) MorphoTypography.inFamily(ArabicFamily) else MorphoTypography,
+            content = content,
+        )
+    }
 }
 
 /** Kept for the Application class so font copying can happen once, off the UI. */
