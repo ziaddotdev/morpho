@@ -101,7 +101,7 @@ fun MorphoApp(vm: MorphoViewModel = viewModel()) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Morpho", style = MaterialTheme.typography.headlineSmall) },
+                title = { Wordmark(size = 17.sp) },
                 actions = { TextButton(onClick = { showAbout = true }) { Text("About") } },
             )
         },
@@ -528,13 +528,17 @@ private fun AboutDialog(onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
-        title = { Text("Morpho 0.1.1") },
+        title = { Wordmark(size = 22.sp) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("GPL-3.0. Built on FFmpeg 9.1 (GPL) with libass, HarfBuzz, FriBidi, FreeType, fontconfig, x264, libvpx, LAME, libopus and libvorbis.")
+                Text("Version 0.1.2. GPL-3.0. Built on FFmpeg 9.1 (GPL) with libass, HarfBuzz, FriBidi, FreeType, fontconfig, x264, libvpx, LAME, libopus and libvorbis.")
                 Text("$both formats both ways, $inputOnly read only, $outputOnly write only. Software encoding only.")
                 Text("Fonts: Noto Naskh Arabic, Amiri, Cairo, Tajawal, Almarai, Changa, Readex Pro, IBM Plex Sans Arabic, Rubik, Noto Kufi Arabic, all under the SIL Open Font License. Further fonts can be downloaded from Google Fonts on request.")
                 Text("Conversion and bundled fonts work with no network. Only a font download uses it.")
+                Text(
+                    "صنع بكل حب بواسطة زياد يحيى",
+                    style = ArabicBody.copy(color = MaterialTheme.colorScheme.primary),
+                )
             }
         },
     )

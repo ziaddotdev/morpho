@@ -1,0 +1,84 @@
+package com.ziadev.morpho.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.sp
+
+/**
+ * The wordmark: "morpho", lowercase, Inter SemiBold, tracked tight. Text only, no
+ * symbol next to it. The transformation the name describes is carried by the weight
+ * shift used at large sizes ([WordmarkShifted]) and by the letterforms themselves.
+ */
+@Composable
+fun Wordmark(
+    modifier: Modifier = Modifier,
+    size: TextUnit = 15.sp,
+    color: Color = LocalContentColor.current,
+) {
+    Text(
+        text = "morpho",
+        modifier = modifier,
+        color = color,
+        maxLines = 1,
+        style = TextStyle(
+            fontFamily = InterFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = size,
+            letterSpacing = (size.value * -0.045f).sp,
+        ),
+    )
+}
+
+/**
+ * The wordmark with the weight moving from light to heavy across the word, used on the
+ * splash only. Each letter is its own weight instance, so the shift is real stroke
+ * width, not opacity.
+ */
+@Composable
+fun WordmarkShifted(
+    modifier: Modifier = Modifier,
+    size: TextUnit = 46.sp,
+    color: Color = LocalContentColor.current,
+) {
+    val weights = listOf(280, 350, 420, 500, 580, 680)
+    val letters = "morpho"
+    androidx.compose.foundation.layout.Row(modifier = modifier) {
+        letters.forEachIndexed { i, c ->
+            Text(
+                text = c.toString(),
+                color = color,
+                maxLines = 1,
+                style = TextStyle(
+                    fontFamily = InterFamily,
+                    fontWeight = FontWeight(weights[i]),
+                    fontSize = size,
+                    letterSpacing = (size.value * -0.055f).sp,
+                ),
+            )
+        }
+    }
+}
+
+/** Splash: the wordmark alone on spruce. No tagline under it. */
+@Composable
+fun SplashScreen() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFF0F2A26)),
+        contentAlignment = Alignment.Center,
+    ) {
+        WordmarkShifted(size = 46.sp, color = Color(0xFFFBFAF7))
+    }
+}
