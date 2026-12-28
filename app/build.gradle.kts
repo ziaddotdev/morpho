@@ -21,12 +21,32 @@ android {
         }
     }
 
+    signingConfigs {
+        // The keystore comes from repository secrets in CI and never lives in the tree.
+        // Without it the release variant stays unsigned.
+        create("release") {
+            val path = System.getenv("MORPHO_KEYSTORE_PATH")
+            if (path != null && file(path).exists()) {
+                storeFile = file(path)
+                storePassword = System.getenv("MORPHO_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("MORPHO_KEY_ALIAS")
+                keyPassword = System.getenv("MORPHO_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // R8 on. Nothing has been run on a device, so this is verified by the
-            // release variant assembling, not by claiming it works at runtime.
-            isMinifyEnabled = true
-            isShrinkResources = true
+            // R8 off on purpose, not forgotten: nobody can run the release build on a
+            // device yet, so there is no way to prove minification is safe. The keep rules
+            // in proguard-rules.pro stay in the tree ready for when it goes back on.
+            isMinifyEnabled = false
+            isShrinkResources = false
+            signingConfig = if (System.getenv("MORPHO_KEYSTORE_PATH") != null) {
+                signingConfigs.getByName("release")
+            } else {
+                null
+            }
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }

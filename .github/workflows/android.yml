@@ -71,7 +71,23 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Decode the release signing keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.MORPHO_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "No keystore secret; the release variant will be unsigned."
+            exit 0
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/morpho-release.jks"
+          test -s "$RUNNER_TEMP/morpho-release.jks"
+
       - name: Assemble debug and release
+        env:
+          MORPHO_KEYSTORE_PATH: ${{ runner.temp }}/morpho-release.jks
+          MORPHO_KEYSTORE_PASSWORD: ${{ secrets.MORPHO_KEYSTORE_PASSWORD }}
+          MORPHO_KEY_ALIAS: ${{ secrets.MORPHO_KEY_ALIAS }}
+          MORPHO_KEY_PASSWORD: ${{ secrets.MORPHO_KEY_PASSWORD }}
         run: |
           gradle --no-daemon :app:assembleDebug :app:assembleRelease
 
