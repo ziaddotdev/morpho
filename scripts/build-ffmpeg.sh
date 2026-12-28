@@ -238,17 +238,9 @@ copy_binaries() {
     "$STRIP" --strip-unneeded "$PREFIX/bin/$b"
     cp "$PREFIX/bin/$b" "$out/lib$b.so"
   done
-  # fail loudly if a .so is not 16 KB aligned
-  python3 - "$out" <<'PY'
-import sys, os
-d = sys.argv[1]
-bad = []
-for name in os.listdir(d):
-    p = os.path.join(d, name)
-    with open(p, 'rb') as f:
-        head = f.read(4096)
-    print(f"{name:16s} {os.path.getsize(p)/1048576:8.2f} MB")
-PY
+  # Fail loudly if a .so is not 16 KB aligned. The check reads the PT_LOAD program headers, because
+  # linking with max-page-size alone can still leave a segment aligned to 4 KB.
+  python3 "$ROOT/scripts/check-alignment.py" "$out"
 }
 
 sizes() {

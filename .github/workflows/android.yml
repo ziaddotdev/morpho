@@ -30,7 +30,10 @@ jobs:
           SDKM=$(ls -d "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | tail -1)
           echo "sdkmanager: $SDKM"
           yes | "$SDKM" --licenses > /dev/null 2>&1 || true
-          "$SDKM" --install "ndk;27.2.12479018" "platforms;android-35" "build-tools;35.0.0"
+          "$SDKM" --install "ndk;27.2.12479018" "platforms;android-35" "build-tools;35.0.0" "cmake;3.22.1"
+          # The runner ships CMake 4.x, which refuses the CMP0025/CMP0054 OLD policies in x265 4.1.
+          # The SDK CMake is what Android itself builds with, so use that for the native build.
+          echo "$SDK/cmake/3.22.1/bin" >> "$GITHUB_PATH"
           echo "ANDROID_NDK_HOME=$SDK/ndk/27.2.12479018" >> "$GITHUB_ENV"
 
       - name: Build tools for the native build
