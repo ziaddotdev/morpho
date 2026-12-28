@@ -98,17 +98,20 @@ fun WordmarkArabic(
 }
 
 /**
- * The Arabic wordmark is set in dp while the Latin one is set in sp, so the two can be
- * matched optically. This is the one place that ratio lives: 22dp of Arabic against 17sp
- * of Latin, scaled to whatever the Latin wordmark is set at.
+ * The wordmark for the language on screen: Arabic in Arabic, Latin everywhere else.
+ *
+ * The Arabic mark is set in dp and the Latin one in sp, and the two sizes are chosen per
+ * surface rather than derived: 26dp against 20sp in the top bar, 33.6dp against 22sp in
+ * the About dialog, 70.4dp against 46sp on the splash. Each pair was looked at and set.
  */
-private fun arabicHeightFor(latin: TextUnit): Dp = (latin.value * 22f / 17f).dp
-
-/** The wordmark for the language on screen: Arabic in Arabic, Latin everywhere else. */
 @Composable
-fun AppBarWordmark(modifier: Modifier = Modifier, size: TextUnit = 17.sp) {
+fun AppBarWordmark(
+    modifier: Modifier = Modifier,
+    size: TextUnit = 20.sp,
+    arabicHeight: Dp = 26.dp,
+) {
     if (isArabicLocale()) {
-        WordmarkArabic(modifier = modifier, height = arabicHeightFor(size))
+        WordmarkArabic(modifier = modifier, height = arabicHeight)
     } else {
         Wordmark(modifier = modifier, size = size)
     }
@@ -124,7 +127,7 @@ fun SplashScreen() {
         contentAlignment = Alignment.Center,
     ) {
         if (isArabicLocale()) {
-            WordmarkArabic(height = arabicHeightFor(46.sp), color = Color(0xFFFBFAF7))
+            WordmarkArabic(height = 70.4.dp, color = Color(0xFFFBFAF7))
         } else {
             WordmarkShifted(size = 46.sp, color = Color(0xFFFBFAF7))
         }
