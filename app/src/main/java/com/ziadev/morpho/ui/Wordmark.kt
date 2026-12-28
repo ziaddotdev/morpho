@@ -3,6 +3,7 @@ package com.ziadev.morpho.ui
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.LocalContentColor
@@ -122,19 +123,29 @@ fun AppBarWordmark(
     }
 }
 
-/** Splash: the wordmark alone on spruce. No tagline under it. */
+/**
+ * Splash: the wordmark alone on spruce, sized as a share of the screen width rather than
+ * in fixed dp, so it fills the same proportion on every screen and no inset can shrink it.
+ * The Arabic mark is drawn 2476 wide by 1091 tall, so its height is width / 2.269.
+ */
 @Composable
 fun SplashScreen() {
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFF0F2A26)),
         contentAlignment = Alignment.Center,
     ) {
+        val screenWidth = maxWidth
         if (isArabicLocale()) {
-            WordmarkArabic(height = 140.dp, color = Color(0xFFFBFAF7))
+            WordmarkArabic(height = screenWidth * (ARABIC_SPLASH_WIDTH / ARABIC_ASPECT), color = Color(0xFFFBFAF7))
         } else {
-            WordmarkShifted(size = 92.dp, color = Color(0xFFFBFAF7))
+            WordmarkShifted(size = screenWidth * LATIN_SPLASH_WIDTH, color = Color(0xFFFBFAF7))
         }
     }
 }
+
+/** How much of the screen width the mark takes on the splash. */
+private const val ARABIC_SPLASH_WIDTH = 0.68f
+private const val LATIN_SPLASH_WIDTH = 0.58f
+private const val ARABIC_ASPECT = 2.269f

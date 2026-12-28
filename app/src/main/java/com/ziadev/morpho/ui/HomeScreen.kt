@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Refresh
@@ -140,10 +141,10 @@ fun HomeScreen(
                 transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(160)) },
                 label = "tab",
             ) { which ->
-                if (which == 0) {
-                    ConvertTab(state, vm, active, onPickFiles, onPickSubtitle, onPickFont, onPickDestination, onOpenOutput, onShareOutput)
-                } else {
-                    QueueTab(state, vm, onPickFiles, onPickDestination)
+                when (which) {
+                    0 -> ConvertTab(state, vm, active, onPickFiles, onPickSubtitle, onPickFont, onPickDestination, onOpenOutput, onShareOutput)
+                    1 -> QueueTab(state, vm, onPickFiles, onPickDestination)
+                    else -> HistoryTab(state, vm)
                 }
             }
         }
@@ -159,6 +160,12 @@ fun HomeScreen(
                     onClick = { tab = 1 },
                     icon = { Icon(Icons.Filled.MusicNote, contentDescription = null) },
                     label = { Text(stringResource(R.string.tab_queue)) },
+                )
+                NavigationBarItem(
+                    selected = tab == 2,
+                    onClick = { tab = 2 },
+                    icon = { Icon(Icons.Filled.History, contentDescription = null) },
+                    label = { Text(stringResource(R.string.tab_history)) },
                 )
         }
     }
@@ -690,6 +697,74 @@ private fun SkeletonRow() {
             Box(Modifier.fillMaxWidth(0.6f).height(12.dp).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest))
             Box(Modifier.fillMaxWidth(0.35f).height(10.dp).clip(RoundedCornerShape(5.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest))
             Box(Modifier.fillMaxWidth().height(7.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest))
+        }
+    }
+}
+
+/* ---------- 7. what has already been converted ---------- */
+
+@Composable
+private fun HistoryTab(state: UiState, vm: MorphoViewModel) {
+    val stamp = remember { java.text.SimpleDateFormat("yyyy-MM-dd  HH:mm", java.util.Locale.US) }
+    Column(
+        modifier = Modifier.fillMaxSize().padding(horizontal = Space.md),
+        verticalArrangement = Arrangement.spacedBy(Space.sm),
+    ) {
+        Spacer(Modifier.height(Space.xxs))
+        SectionHeader(
+            stringResource(R.string.tab_history),
+            if (state.history.isEmpty()) null else stringResource(R.string.queue_count, state.history.size),
+        )
+        Column(
+            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(Space.sm),
+        ) {
+            if (state.history.isEmpty()) {
+                FlatCard {
+                    Column(
+                        Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(Space.xs),
+                    ) {
+                        Text(stringResource(R.string.history_empty), style = MaterialTheme.typography.titleMedium)
+                    }
+                }
+            }
+            state.history.forEach { entry ->
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(Modifier.padding(Space.md), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                            Column(Modifier.weight(1f)) {
+                                Text(entry.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    listOfNotNull(
+                                        entry.format,
+                                        sizeText(entry.sizeBytes).ifBlank { null }?.let(::ltr),
+                                        ltr(stamp.format(java.util.Date(entry.finishedAt))),
+                                    ).joinToString(" · "),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Chip(
+                                stringResource(if (entry.ok) R.string.done_title else R.string.failed_state),
+                                if (entry.ok) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.errorContainer,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        if (state.history.isNotEmpty()) {
+            OutlinedButton(onClick = vm::clearHistory, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.history_clear))
+            }
+            Spacer(Modifier.height(Space.sm))
         }
     }
 }

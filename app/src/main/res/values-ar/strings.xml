@@ -109,4 +109,7 @@
     <string name="section_timing">التوقيت</string>
     <string name="section_subtitles">الترجمة</string>
     <string name="file_name_label">اسم الملف</string>
+    <string name="tab_history">السجل</string>
+    <string name="history_empty">مفيش تحويلات لسه</string>
+    <string name="history_clear">مسح السجل</string>
 </resources>

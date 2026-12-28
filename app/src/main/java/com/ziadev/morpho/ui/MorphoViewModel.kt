@@ -38,6 +38,15 @@ enum class JobStatus { QUEUED, RUNNING, DONE, FAILED }
 /** Which part of the work is running, for the steps card. */
 enum class Stage { READING, CONVERTING, BURNING, SAVING }
 
+/** One finished conversion, kept after the app closes. */
+data class HistoryEntry(
+    val name: String,
+    val format: String,
+    val sizeBytes: Long,
+    val finishedAt: Long,
+    val ok: Boolean,
+)
+
 /** One file in the queue, with its own status, progress and result. */
 data class QueueJob(
     val id: Long,
@@ -98,6 +107,7 @@ data class UiState(
     val activeJobId: Long? = null,
     val destination: Uri? = null,
     val probing: Boolean = false,
+    val history: List<HistoryEntry> = emptyList(),
 )
 
 class MorphoViewModel(app: Application) : AndroidViewModel(app) {
@@ -106,8 +116,54 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
     val state: StateFlow<UiState> = _state.asStateFlow()
     private var job: Job? = null
 
+    private val historyPrefs by lazy {
+        getApplication<Application>().getSharedPreferences("morpho_history", Application.MODE_PRIVATE)
+    }
+
     init {
         refreshFonts()
+        _state.update { it.copy(history = loadHistory()) }
+    }
+
+    private fun loadHistory(): List<HistoryEntry> = runCatching {
+        val raw = historyPrefs.getString("entries", null) ?: return emptyList()
+        val array = org.json.JSONArray(raw)
+        (0 until array.length()).map { index ->
+            val o = array.getJSONObject(index)
+            HistoryEntry(
+                name = o.optString("name"),
+                format = o.optString("format"),
+                sizeBytes = o.optLong("size"),
+                finishedAt = o.optLong("at"),
+                ok = o.optBoolean("ok", true),
+            )
+        }
+    }.getOrDefault(emptyList())
+
+    private fun saveHistory(entries: List<HistoryEntry>) {
+        val array = org.json.JSONArray()
+        entries.take(200).forEach { e ->
+            array.put(
+                org.json.JSONObject()
+                    .put("name", e.name)
+                    .put("format", e.format)
+                    .put("size", e.sizeBytes)
+                    .put("at", e.finishedAt)
+                    .put("ok", e.ok)
+            )
+        }
+        historyPrefs.edit().putString("entries", array.toString()).apply()
+    }
+
+    private fun record(entry: HistoryEntry) = _state.update { current ->
+        val next = (listOf(entry) + current.history).take(200)
+        saveHistory(next)
+        current.copy(history = next)
+    }
+
+    fun clearHistory() {
+        saveHistory(emptyList())
+        _state.update { it.copy(history = emptyList()) }
     }
 
     private fun refreshFonts() = viewModelScope.launch(Dispatchers.IO) {
@@ -522,11 +578,29 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
             updateJob(queued.id) {
                 it.copy(status = JobStatus.DONE, progress = 1f, stage = Stage.SAVING, outputName = target?.name ?: name)
             }
+            record(
+                HistoryEntry(
+                    name = target?.name ?: name,
+                    format = container.label,
+                    sizeBytes = target?.length() ?: output.length(),
+                    finishedAt = System.currentTimeMillis(),
+                    ok = true,
+                )
+            )
             _state.update { it.copy(lastOutput = target?.uri?.toString() ?: destination.toString()) }
         } catch (e: Exception) {
             updateJob(queued.id) {
                 it.copy(status = JobStatus.FAILED, progress = null, error = e.message ?: "conversion failed")
             }
+            record(
+                HistoryEntry(
+                    name = queued.baseName,
+                    format = container.label,
+                    sizeBytes = 0L,
+                    finishedAt = System.currentTimeMillis(),
+                    ok = false,
+                )
+            )
         } finally {
             output.delete()
         }

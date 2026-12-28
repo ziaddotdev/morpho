@@ -109,4 +109,7 @@
     <string name="section_timing">Timing</string>
     <string name="section_subtitles">Subtitles</string>
     <string name="file_name_label">File name</string>
+    <string name="tab_history">History</string>
+    <string name="history_empty">No conversions yet</string>
+    <string name="history_clear">Clear history</string>
 </resources>
