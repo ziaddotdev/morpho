@@ -137,18 +137,25 @@ fun SplashScreen() {
         contentAlignment = Alignment.Center,
     ) {
         val screenWidth = maxWidth
+        val latinSize = screenWidth * (LATIN_SPLASH_WIDTH / LATIN_ADVANCE)
         if (isArabicLocale()) {
-            WordmarkArabic(height = screenWidth * (ARABIC_SPLASH_WIDTH / ARABIC_ASPECT), color = Color(0xFFFBFAF7))
+            // Same visible height as the Latin word, so neither mark is the smaller one.
+            WordmarkArabic(height = latinSize * LATIN_INK_HEIGHT, color = Color(0xFFFBFAF7))
         } else {
-            WordmarkShifted(size = screenWidth * (LATIN_SPLASH_WIDTH / LATIN_ADVANCE), color = Color(0xFFFBFAF7))
+            WordmarkShifted(size = latinSize, color = Color(0xFFFBFAF7))
         }
     }
 }
 
-/** How much of the screen width the mark takes on the splash. */
-private const val ARABIC_SPLASH_WIDTH = 1.00f
+/**
+ * The splash. The Latin word sets the size - 0.85 of the screen width of ink - and the
+ * Arabic mark is sized so its visible height matches the Latin word's, which is what makes
+ * the two read as the same logo rather than one being a caption for the other.
+ */
 private const val LATIN_SPLASH_WIDTH = 0.85f
+/** "morpho" in Inter SemiBold with its tight tracking, measured: ink width and ink
+ *  height per em. */
+private const val LATIN_ADVANCE = 3.299f
+private const val LATIN_INK_HEIGHT = 0.9316f
 /** The Arabic drawable is 2476 wide by 1091 tall. */
 private const val ARABIC_ASPECT = 2.269f
-/** "morpho" set in Inter SemiBold with tight tracking runs about 2.9x its font size. */
-private const val LATIN_ADVANCE = 2.9f
