@@ -77,6 +77,11 @@ abi_env() { # abi_env <abi> ; sets TRIPLE ARCH CPU ABI_FLAGS
   export CC CXX AR RANLIB STRIP
   PREFIX=$PREFIX_ROOT/$1
   mkdir -p "$PREFIX"
+  # autoconf libraries probe with a bare -lexpat/-lfreetype and no -L for our prefix, so the
+  # compiler driver gets the prefix on its own search path. This is what fontconfig's expat probe
+  # needs; --extra-ldflags only reaches FFmpeg's own final link.
+  export LIBRARY_PATH="$PREFIX/lib"
+  export CPATH="$PREFIX/include"
 }
 
 meson_cross_file() { # meson_cross_file <path>
@@ -190,10 +195,6 @@ build_ffmpeg() {
   fetch "https://ffmpeg.org/releases/ffmpeg-$FFMPEG_VERSION.tar.xz" "ffmpeg.tar.xz"
   untar ffmpeg.tar.xz "ffmpeg-$FFMPEG_VERSION"
   ( cd "$SRC/ffmpeg-$FFMPEG_VERSION"
-    # FFmpeg's expat probe links a bare -lexpat, and --extra-ldflags does not reach that probe,
-    # so the compiler driver gets our prefix on its own search path instead.
-    export LIBRARY_PATH="$PREFIX/lib${LIBRARY_PATH:+:$LIBRARY_PATH}"
-    export CPATH="$PREFIX/include${CPATH:+:$CPATH}"
     PKG_CONFIG_PATH=$PREFIX/lib/pkgconfig ./configure \
       --prefix=$PREFIX --target-os=android --arch=$ARCH --cpu=$CPU \
       --cc="$CC" --cxx="$CXX" --ar="$AR" --ranlib="$RANLIB" --strip="$STRIP" \
