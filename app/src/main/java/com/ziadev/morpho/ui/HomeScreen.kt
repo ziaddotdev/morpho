@@ -194,17 +194,13 @@ fun HomeScreen(
     // one gave the navigation bar zero inset, which pushed its labels off the screen.
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f)) {
-            AnimatedContent(
-                targetState = tab,
-                transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(160)) },
-                modifier = Modifier.fillMaxSize(),
-                label = "tab",
-            ) { which ->
-                when (which) {
-                    0 -> ConvertTab(state, vm, active, onPickFiles, onPickSubtitle, onPickFont, onPickDestination, onOpenOutput, onShareOutput)
-                    1 -> QueueTab(state, vm, onPickFiles, onPickDestination)
-                    else -> HistoryTab(state, vm, onPlay)
-                }
+            // One tab is composed at a time. A crossfade container here kept the outgoing tab
+            // composed next to the incoming one, so two screens could be drawn on top of each
+            // other during a switch.
+            when (tab) {
+                0 -> ConvertTab(state, vm, active, onPickFiles, onPickSubtitle, onPickFont, onPickDestination, onOpenOutput, onShareOutput)
+                1 -> QueueTab(state, vm, onPickFiles, onPickDestination)
+                else -> HistoryTab(state, vm, onPlay)
             }
         }
         NavigationBar {
@@ -249,20 +245,15 @@ private fun ConvertTab(
         ) {
         Spacer(Modifier.height(Space.xxs))
         val status = active?.status
-        AnimatedContent(
-            targetState = status,
-            transitionSpec = {
-                fadeIn(tween(MotionSpecs.DURATION_STANDARD)) togetherWith fadeOut(tween(MotionSpecs.DURATION_FAST))
-            },
-            label = "state",
-        ) { which ->
-            when {
-                active == null -> EmptyState(onPickFiles)
-                which == JobStatus.RUNNING -> RunningState(active, vm)
-                which == JobStatus.DONE -> DoneState(active, state, onOpenOutput, onShareOutput, onAgain = { vm.removeJob(active.id) })
-                which == JobStatus.FAILED -> FailedState(active, vm, onPickFiles)
-                else -> SelectedState(active, state, vm, onPickFiles, onPickSubtitle, onPickFont, onPickDestination)
-            }
+        // Exactly one state is composed. The AnimatedContent that used to wrap this kept the
+        // outgoing state composed beside the incoming one, which is how the file card and the
+        // button could be drawn over each other.
+        when {
+            active == null -> EmptyState(onPickFiles)
+            status == JobStatus.RUNNING -> RunningState(active, vm)
+            status == JobStatus.DONE -> DoneState(active, state, onOpenOutput, onShareOutput, onAgain = { vm.removeJob(active.id) })
+            status == JobStatus.FAILED -> FailedState(active, vm, onPickFiles)
+            else -> SelectedState(active, state, vm, onPickFiles, onPickSubtitle, onPickFont, onPickDestination)
         }
         Spacer(Modifier.height(Space.xl))
         }
