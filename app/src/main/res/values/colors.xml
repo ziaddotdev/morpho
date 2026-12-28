@@ -2,4 +2,6 @@
 <resources>
     <!-- morpho spruce, the launcher icon field -->
     <color name="ic_launcher_background">#163B36</color>
+    <!-- the splash field: spruce deep, the same colour the custom splash draws -->
+    <color name="splash_background">#0F2A26</color>
 </resources>
