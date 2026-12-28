@@ -490,7 +490,7 @@ private fun PlaybackScreen(
             // A clip that reached its end stays frozen unless we take it back to the start first:
             // play() alone does nothing in the ended state, which read as a dead button.
             val atEnd = player.playbackState == Player.STATE_ENDED ||
-              (player.duration > 0L && player.currentPosition >= player.duration - 250L)
+              (totalMs(player) > 0L && player.currentPosition >= totalMs(player) - 250L)
             if (atEnd) player.seekTo(0L)
             // A source that never got prepared would swallow play() too.
             if (player.playbackState == Player.STATE_IDLE) player.prepare()
@@ -504,7 +504,7 @@ private fun PlaybackScreen(
           player.play()
         },
         onSeekBy = { delta ->
-          val total = player.duration.takeIf { it > 0L }
+          val total = totalMs(player).takeIf { it > 0L }
           val target = (player.currentPosition + delta).coerceAtLeast(0L)
           player.seekTo(total?.let { target.coerceAtMost(it) } ?: target)
         },
@@ -569,7 +569,7 @@ private fun PlaybackScreen(
     seekPreviewTarget?.let { target ->
       PlayerDragOverlay(
         label = (if (seekPreviewDelta >= 0) "+" else "-") + formatClock(kotlin.math.abs(seekPreviewDelta) / 1000L),
-        value = formatClock(target / 1000L) + " / " + formatClock(player.duration.coerceAtLeast(0L) / 1000L),
+        value = formatClock(target / 1000L) + " / " + formatClock(totalMs(player) / 1000L),
         modifier = Modifier.align(Alignment.Center),
       )
     }
@@ -916,16 +916,35 @@ private fun androidx.media3.common.Tracks?.selectTrack(
   }
 }
 
+/**
+ * The length of the file as the player knows it. `contentDuration` is the timeline's own answer
+ * and survives a container whose header says less than the stream holds; `duration` is the
+ * fallback. A zero or unset value means "unknown", never "zero length".
+ */
+private fun totalMs(player: Player): Long {
+  val content = player.contentDuration
+  if (content > 0L && content != androidx.media3.common.C.TIME_UNSET) return content
+  val declared = player.duration
+  return if (declared > 0L && declared != androidx.media3.common.C.TIME_UNSET) declared else 0L
+}
+
+/** The position to show: never past the end, so a bad header cannot print 0:19 / 0:09. */
+private fun shownPosition(player: Player): Long {
+  val total = totalMs(player)
+  val position = player.currentPosition.coerceAtLeast(0L)
+  return if (total > 0L) position.coerceAtMost(total) else position
+}
+
 /** Moves the player by [deltaMs], kept inside the file. */
 private fun seekBy(player: Player, deltaMs: Long) {
-  val total = player.duration.takeIf { it > 0L }
+  val total = totalMs(player).takeIf { it > 0L }
   val target = (player.currentPosition + deltaMs).coerceAtLeast(0L)
   player.seekTo(total?.let { target.coerceAtMost(it) } ?: target)
 }
 
 /** Where a drag would land, for the preview the user sees while dragging. */
 private fun seekTarget(player: Player, deltaMs: Long): Long {
-  val total = player.duration.takeIf { it > 0L } ?: Long.MAX_VALUE
+  val total = totalMs(player).takeIf { it > 0L } ?: Long.MAX_VALUE
   return (player.currentPosition + deltaMs).coerceIn(0L, total)
 }
 

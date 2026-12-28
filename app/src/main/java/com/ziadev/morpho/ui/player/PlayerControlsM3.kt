@@ -156,8 +156,14 @@ fun PlayerControlsM3(
   LaunchedEffect(player) {
     while (true) {
       if (!isDragging) {
-        positionMs = player.currentPosition.coerceAtLeast(0L)
-        durationMs = player.duration.takeIf { it > 0L } ?: 0L
+        // The clock has to agree with itself: the timeline's own length first, and the shown
+        // position never past it. A container whose header under-reports its length used to
+        // print 0:19 / 0:09.
+        val total = player.contentDuration.takeIf { it > 0L && it != androidx.media3.common.C.TIME_UNSET }
+          ?: player.duration.takeIf { it > 0L && it != androidx.media3.common.C.TIME_UNSET }
+          ?: 0L
+        durationMs = total
+        positionMs = player.currentPosition.coerceAtLeast(0L).let { if (total > 0L) it.coerceAtMost(total) else it }
         isPlaying = player.isPlaying
       }
       delay(400)
