@@ -19,19 +19,26 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
+      # android-actions/setup-android@v3 runs `sdkmanager tools`, and that package no longer exists
+      # on the runner image (cmdline-tools 16), so the action fails before anything is built. The
+      # SDK is already on the runner; this uses it directly.
       - name: Install NDK r27c (27.2.12479018)
         run: |
-          yes | sdkmanager --install "ndk;27.2.12479018" "platforms;android-35" "build-tools;35.0.0"
-          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          SDKM=$(ls -d "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | tail -1)
+          echo "sdkmanager: $SDKM"
+          yes | "$SDKM" --licenses > /dev/null 2>&1 || true
+          "$SDKM" --install "ndk;27.2.12479018" "platforms;android-35" "build-tools;35.0.0"
+          echo "ANDROID_NDK_HOME=$SDK/ndk/27.2.12479018" >> "$GITHUB_ENV"
 
       - name: Build tools for the native build
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq nasm pkg-config autoconf automake libtool gettext
-          python3 -m pip install --upgrade meson ninja
+          python3 -m pip install --upgrade meson ninja \
+            || python3 -m pip install --upgrade --break-system-packages meson ninja
 
       - name: Cache FFmpeg build
         uses: actions/cache@v4
