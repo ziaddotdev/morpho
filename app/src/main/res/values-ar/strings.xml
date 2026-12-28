@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Morpho</string>
+    <string name="pick_file">اختار ملف</string>
+    <string name="convert">حوّل</string>
+    <string name="about">عن التطبيق</string>
+</resources>
