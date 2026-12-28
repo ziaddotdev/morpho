@@ -273,12 +273,14 @@ build_libvpx() {
     *) echo "no libvpx target for $ARCH" >&2; exit 1 ;;
   esac
   ( cd "$SRC/libvpx-$VPX_VERSION"
-    CROSS="$TOOLCHAIN/bin/llvm-" \
+    # libvpx's configure has no --extra-ldflags; LDFLAGS in the environment is how it takes them.
+    # The page-size flag matters for the final link (libffmpeg.so), which is ours, not libvpx's.
+    CROSS="$TOOLCHAIN/bin/llvm-" LDFLAGS="$PAGE_FLAGS" \
     ./configure --target="$target" --prefix="$PREFIX" --libc="$SYSROOT" \
       --disable-shared --enable-static --disable-examples --disable-tools \
       --disable-docs --disable-unit-tests --disable-decode-perf-tests \
       --disable-encode-perf-tests \
-      --extra-cflags="$COMMON_CFLAGS $ABI_FLAGS" --extra-ldflags="$PAGE_FLAGS" \
+      --extra-cflags="$COMMON_CFLAGS $ABI_FLAGS" \
       || { echo "--- libvpx config.log tail ---"; tail -40 config.log; exit 1; }
     make -j"$JOBS" && make install )
 }
