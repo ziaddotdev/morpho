@@ -140,7 +140,7 @@ fun SplashScreen() {
         val latinSize = screenWidth * (LATIN_SPLASH_WIDTH / LATIN_ADVANCE)
         if (isArabicLocale()) {
             // Same visible height as the Latin word, so neither mark is the smaller one.
-            WordmarkArabic(height = latinSize * LATIN_INK_HEIGHT, color = Color(0xFFFBFAF7))
+            WordmarkArabic(height = latinSize * LATIN_INK_HEIGHT / ARABIC_INK_RATIO, color = Color(0xFFFBFAF7))
         } else {
             WordmarkShifted(size = latinSize, color = Color(0xFFFBFAF7))
         }
@@ -157,5 +157,7 @@ private const val LATIN_SPLASH_WIDTH = 0.85f
  *  height per em. */
 private const val LATIN_ADVANCE = 3.299f
 private const val LATIN_INK_HEIGHT = 0.9316f
-/** The Arabic drawable is 2476 wide by 1091 tall. */
+/** The Arabic drawable is 2476 wide by 1091 tall, and its ink fills 0.955 of that height;
+ *  the rest is padding inside the vector box. */
 private const val ARABIC_ASPECT = 2.269f
+private const val ARABIC_INK_RATIO = 0.955f
