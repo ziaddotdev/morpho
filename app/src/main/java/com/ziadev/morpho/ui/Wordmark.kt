@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -95,11 +96,15 @@ fun WordmarkArabic(
     height: Dp = 20.dp,
     color: Color = LocalContentColor.current,
 ) {
+    // Both sides are given explicitly and the painter is asked to fill the box, so the mark
+    // can never fall back to the drawable's intrinsic size (24.8dp wide) the way an
+    // unbounded width would let it.
     Image(
         painter = painterResource(R.drawable.wordmark_ar),
+        contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
         contentDescription = stringResource(R.string.app_name),
         colorFilter = ColorFilter.tint(color),
-        modifier = modifier.height(height),
+        modifier = modifier.width(height * ARABIC_ASPECT).height(height),
     )
 }
 
