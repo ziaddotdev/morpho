@@ -50,6 +50,9 @@ class PlayerViewModel : ViewModel() {
         if (loadedKey == null) state.value = PlayerUiState.NotFound
     }
 
+    /** LOADERS' retry hook: morpho already holds the file, so there is nothing to look up again. */
+    fun reload() = Unit
+
     fun prepare(uri: String, title: String, container: String, isAudioOnly: Boolean) {
         val key = "$uri|$title"
         if (loadedKey == key && state.value is PlayerUiState.Ready) return

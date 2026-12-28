@@ -101,6 +101,8 @@ dependencies {
     // The same player stack LOADERS uses for its in-app player.
     implementation("androidx.media3:media3-exoplayer:1.11.2")
     implementation("androidx.media3:media3-ui:1.11.2")
+    // LOADERS' player shows thumbnails with Coil; the ported code calls it directly.
+    implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
 
     debugImplementation("androidx.compose.ui:ui-tooling")

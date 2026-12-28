@@ -611,7 +611,7 @@ private fun PlaybackScreen(
       }
     } else if (buffering) {
       LinearProgressIndicator(
-        color = MaterialTheme.AccentContent,
+        color = AccentContent,
         trackColor = Color.Transparent,
         modifier = Modifier
           .fillMaxWidth()
@@ -829,7 +829,7 @@ private fun PlayerStatusScreen(
     ) {
       when (state) {
         is PlayerUiState.Loading -> CircularProgressIndicator(
-          color = MaterialTheme.AccentContent,
+          color = AccentContent,
           modifier = Modifier.testTag("player_loading"),
         )
 
