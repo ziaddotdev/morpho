@@ -120,7 +120,7 @@ fun MorphoApp(vm: MorphoViewModel = viewModel()) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { AppBarWordmark() },
+                title = {},
                 actions = {
                     TextButton(onClick = { showSettings = true }) { Text(stringResource(R.string.settings)) }
                     TextButton(onClick = { showAbout = true }) { Text(stringResource(R.string.about)) }

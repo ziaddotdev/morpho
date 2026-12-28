@@ -132,9 +132,9 @@ fun SplashScreen() {
         contentAlignment = Alignment.Center,
     ) {
         if (isArabicLocale()) {
-            WordmarkArabic(height = 70.4.dp, color = Color(0xFFFBFAF7))
+            WordmarkArabic(height = 110.dp, color = Color(0xFFFBFAF7))
         } else {
-            WordmarkShifted(size = 46.dp, color = Color(0xFFFBFAF7))
+            WordmarkShifted(size = 72.dp, color = Color(0xFFFBFAF7))
         }
     }
 }

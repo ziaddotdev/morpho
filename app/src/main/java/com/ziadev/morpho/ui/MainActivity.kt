@@ -5,7 +5,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,10 +20,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // The system splash: the icon on the brand field. Installed before the content is
-        // set so it is on screen from the first frame, and it hands over to the app theme
-        // on its own once our first frame is drawn.
-        installSplashScreen()
+        // No system splash: the window background is the brand colour, so the first frame
+        // is our own splash on the same colour with nothing white in between.
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
