@@ -128,12 +128,23 @@ build_fontconfig() {
   say "fontconfig $FONTCONFIG_VERSION"
   fetch "https://www.freedesktop.org/software/fontconfig/release/fontconfig-$FONTCONFIG_VERSION.tar.xz" "fontconfig.tar.xz"
   untar fontconfig.tar.xz "fontconfig-$FONTCONFIG_VERSION"
+  # fontconfig hard-fails with "expat is required" when its probe cannot link -lexpat. Print the
+  # probe's own output first, so a failure here says why instead of just that it failed.
+  printf '#include <expat.h>\nint main(void){XML_SetDoctypeDeclHandler(0,0,0);return 0;}\n' > "$SRC/expatprobe.c"
+  if ! "$CC" --sysroot="$SYSROOT" $COMMON_CFLAGS $ABI_FLAGS -I"$PREFIX/include" \
+       "$SRC/expatprobe.c" -o "$SRC/expatprobe" -L"$PREFIX/lib" -lexpat; then
+    echo "expat probe failed to link against $PREFIX/lib/libexpat.a"
+    ls -l "$PREFIX/lib" | sed -n '1,20p'
+    exit 1
+  fi
   ( cd "$SRC/fontconfig-$FONTCONFIG_VERSION"
     PKG_CONFIG_PATH=$PREFIX/lib/pkgconfig ./configure --host=$TRIPLE --prefix=$PREFIX \
       --enable-static --disable-shared --disable-docs --disable-nls \
-      --with-expat=$PREFIX --with-freetype=$PREFIX \
+      --with-expat-includes="$PREFIX/include" --with-expat-lib="$PREFIX/lib" \
+      --with-freetype=$PREFIX \
       CC="$CC" AR="$AR" RANLIB="$RANLIB" \
-      CFLAGS="$COMMON_CFLAGS $ABI_FLAGS" LDFLAGS="$PAGE_FLAGS"
+      CFLAGS="$COMMON_CFLAGS $ABI_FLAGS" LDFLAGS="$PAGE_FLAGS" \
+      || { echo "--- fontconfig config.log tail ---"; tail -40 config.log; exit 1; }
     make -j"$JOBS" && make install )
 }
 
