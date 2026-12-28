@@ -11,8 +11,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.ziadev.morpho.R
@@ -71,13 +69,17 @@ private val Dark = darkColorScheme(
     error = Color(0xFFF2B8B5),
 )
 
-/** Latin: Inter, variable, so each weight is a real instance rather than a synthetic one. */
+/**
+ * Latin: Inter. Static instances cut from the variable font at each weight, because
+ * Compose can only set variation axes on file-backed fonts, not on resource fonts, and
+ * a single variable file would otherwise render every weight at its default instance.
+ */
 val InterFamily: FontFamily = FontFamily(
-    Font(R.font.inter, FontWeight.Light, FontStyle.Normal, FontVariation.Settings(FontVariation.weight(300))),
-    Font(R.font.inter, FontWeight.Normal, FontStyle.Normal, FontVariation.Settings(FontVariation.weight(400))),
-    Font(R.font.inter, FontWeight.Medium, FontStyle.Normal, FontVariation.Settings(FontVariation.weight(500))),
-    Font(R.font.inter, FontWeight.SemiBold, FontStyle.Normal, FontVariation.Settings(FontVariation.weight(600))),
-    Font(R.font.inter, FontWeight.Bold, FontStyle.Normal, FontVariation.Settings(FontVariation.weight(700))),
+    Font(R.font.inter_light, FontWeight.Light),
+    Font(R.font.inter_regular, FontWeight.Normal),
+    Font(R.font.inter_medium, FontWeight.Medium),
+    Font(R.font.inter_semibold, FontWeight.SemiBold),
+    Font(R.font.inter_bold, FontWeight.Bold),
 )
 
 /**
