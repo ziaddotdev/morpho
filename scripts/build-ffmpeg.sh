@@ -185,11 +185,15 @@ build_x265() {
   local dir
   dir=$(find "$SRC" -maxdepth 1 -type d -name 'multicoreware-x265_git-*' | head -1)
   [ -n "$dir" ] || { echo "x265 source dir not found"; exit 1; }
+  # x265's armv7 assembly does not build against the NDK's clang for 32-bit ARM, so it is off for
+  # that ABI only. arm64 keeps its assembly.
+  local assembly=ON
+  [ "$ABI" = "armeabi-v7a" ] && assembly=OFF
   cmake -S "$dir/source" -B "$dir/build-$ABI" \
     -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
     -DANDROID_ABI="$ABI" -DANDROID_PLATFORM="android-$ANDROID_API" \
     -DCMAKE_INSTALL_PREFIX="$PREFIX" -DCMAKE_BUILD_TYPE=Release \
-    -DENABLE_SHARED=OFF -DENABLE_CLI=OFF -DENABLE_ASSEMBLY=ON \
+    -DENABLE_SHARED=OFF -DENABLE_CLI=OFF -DENABLE_ASSEMBLY=$assembly \
     -DHIGH_BIT_DEPTH=OFF -DENABLE_PIC=ON \
     -DCMAKE_C_FLAGS="$COMMON_CFLAGS" -DCMAKE_CXX_FLAGS="$COMMON_CFLAGS"
   cmake --build "$dir/build-$ABI" -j"$JOBS"

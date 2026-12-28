@@ -36,7 +36,7 @@ jobs:
       - name: Build tools for the native build
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq nasm pkg-config autoconf automake libtool gettext
+          sudo apt-get install -y -qq nasm pkg-config autoconf automake libtool gettext gperf
           python3 -m pip install --upgrade meson ninja \
             || python3 -m pip install --upgrade --break-system-packages meson ninja
 
