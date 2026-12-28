@@ -69,6 +69,10 @@ abi_env() { # abi_env <abi> ; sets TRIPLE ARCH CPU ABI_FLAGS
   AR=$TOOLCHAIN/bin/llvm-ar
   RANLIB=$TOOLCHAIN/bin/llvm-ranlib
   STRIP=$TOOLCHAIN/bin/llvm-strip
+  # Exported, not just set: x264's configure reads the compiler from the environment and otherwise
+  # falls back to ${cross_prefix}gcc, which the NDK stopped shipping. Libraries whose configure is
+  # given CC=... explicitly worked either way; x264 is the one that needs this.
+  export CC CXX AR RANLIB STRIP
   PREFIX=$PREFIX_ROOT/$1
   mkdir -p "$PREFIX"
 }
@@ -174,6 +178,7 @@ build_x264() {
   ( cd "$SRC/x264"
     ./configure --host=$TRIPLE --cross-prefix="$TOOLCHAIN/bin/llvm-" --prefix=$PREFIX \
       --enable-static --enable-pic --disable-cli --disable-opencl \
+      --extra-cflags="--sysroot=$SYSROOT" \
       --extra-cflags="$COMMON_CFLAGS $ABI_FLAGS" --extra-ldflags="$PAGE_FLAGS"
     make -j"$JOBS" && make install )
 }
