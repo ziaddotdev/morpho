@@ -203,8 +203,8 @@ build_ffmpeg() {
       --disable-doc --disable-debug --disable-network \
       --disable-mediacodec --disable-vulkan \
       --enable-static --disable-shared \
-      --extra-cflags="$COMMON_CFLAGS $ABI_FLAGS" \
-      --extra-ldflags="$PAGE_FLAGS" \
+      --extra-cflags="$COMMON_CFLAGS $ABI_FLAGS -I$PREFIX/include" \
+      --extra-ldflags="-L$PREFIX/lib $PAGE_FLAGS" \
       --extra-libs="-lm -lz"
     make -j"$JOBS"
     make install )
