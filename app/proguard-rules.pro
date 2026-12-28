@@ -26,3 +26,16 @@
 
 # Compose, coroutines and AndroidX ship their own consumer rules.
 -dontwarn org.jetbrains.annotations.**
+
+# media3 and ExoPlayer are reached through the platform and through reflection in places
+# (extractors, renderers, listeners). Keeping their names is cheap next to a crash.
+-keep class androidx.media3.** { *; }
+-dontwarn androidx.media3.**
+
+# Coil loads images reflectively through its ImageLoader.
+-keep class coil.** { *; }
+-dontwarn coil.**
+
+# Kotlin coroutines and Compose keep what they need themselves; these silence the warnings
+# the shrinking step prints for optional dependencies the app does not use.
+-dontwarn org.jetbrains.annotations.**

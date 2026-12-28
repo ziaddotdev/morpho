@@ -15,8 +15,8 @@ android {
         applicationId = "com.ziadev.morpho"
         minSdk = 24
         targetSdk = 36
-        versionCode = 25
-        versionName = "0.3.0"
+        versionCode = 26
+        versionName = "0.3.1"
 
         ndk {
             // the two ABIs the native build produces
@@ -40,11 +40,10 @@ android {
 
     buildTypes {
         release {
-            // R8 off on purpose, not forgotten: nobody can run the release build on a
-            // device yet, so there is no way to prove minification is safe. The keep rules
-            // in proguard-rules.pro stay in the tree ready for when it goes back on.
-            isMinifyEnabled = false
-            isShrinkResources = false
+            // A production build: R8 shrinks and obfuscates, resources shrink with it. The keep
+            // rules in proguard-rules.pro cover the parts that are reached by name.
+            isMinifyEnabled = true
+            isShrinkResources = true
             signingConfig = if (System.getenv("MORPHO_KEYSTORE_PATH") != null) {
                 signingConfigs.getByName("release")
             } else {
