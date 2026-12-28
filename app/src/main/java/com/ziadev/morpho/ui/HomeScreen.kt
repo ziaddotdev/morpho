@@ -1,6 +1,7 @@
 package com.ziadev.morpho.ui
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -193,12 +194,20 @@ private fun ConvertTab(
     ) {
         Spacer(Modifier.height(Space.xxs))
         val status = active?.status
-        when {
-            active == null -> EmptyState(onPickFiles)
-            status == JobStatus.RUNNING -> RunningState(active, vm)
-            status == JobStatus.DONE -> DoneState(active, state, onOpenOutput, onShareOutput, onAgain = { vm.removeJob(active.id) })
-            status == JobStatus.FAILED -> FailedState(active, vm, onPickFiles)
-            else -> SelectedState(active, state, vm, onPickFiles, onPickSubtitle, onPickFont, onPickDestination)
+        AnimatedContent(
+            targetState = status,
+            transitionSpec = {
+                fadeIn(tween(MotionSpecs.DURATION_STANDARD)) togetherWith fadeOut(tween(MotionSpecs.DURATION_FAST))
+            },
+            label = "state",
+        ) { which ->
+            when {
+                active == null -> EmptyState(onPickFiles)
+                which == JobStatus.RUNNING -> RunningState(active, vm)
+                which == JobStatus.DONE -> DoneState(active, state, onOpenOutput, onShareOutput, onAgain = { vm.removeJob(active.id) })
+                which == JobStatus.FAILED -> FailedState(active, vm, onPickFiles)
+                else -> SelectedState(active, state, vm, onPickFiles, onPickSubtitle, onPickFont, onPickDestination)
+            }
         }
         Spacer(Modifier.height(Space.xl))
     }
@@ -388,16 +397,28 @@ private fun SelectedState(
         Text(stringResource(R.string.advanced_options), style = MaterialTheme.typography.titleSmall)
         Icon(if (advanced) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    if (advanced) {
-        OutputSection(vm, state)
-        TimingSection(vm, state)
-        SubtitleSection(vm, state, onPickSubtitle = onPickSubtitle, onPickFont = onPickFont)
+    val reduceMotion = rememberReduceMotion()
+    AnimatedVisibility(
+        visible = advanced,
+        enter = morphoExpandEnter(reduceMotion),
+        exit = morphoShrinkExit(reduceMotion),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
+            OutputSection(vm, state)
+            TimingSection(vm, state)
+            SubtitleSection(vm, state, onPickSubtitle = onPickSubtitle, onPickFont = onPickFont)
+        }
     }
+    val convertInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Button(
         onClick = {
             if (state.destination == null) onPickDestination() else vm.startActive()
         },
-        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+        interactionSource = convertInteraction,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .expressivePressFeedback(convertInteraction),
     ) { Text(stringResource(R.string.convert)) }
 }
 
