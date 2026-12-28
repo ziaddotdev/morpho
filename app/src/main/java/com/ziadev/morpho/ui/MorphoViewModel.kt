@@ -331,16 +331,30 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /**
+     * The name the picker showed, not the uri: a content:// uri ends in something like
+     * "video:35218", which is what the row used to say.
+     */
+    private fun displayName(app: Application, uri: Uri): String? = runCatching {
+        app.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+    }.getOrNull()
+
+    private fun declaredSize(app: Application, uri: Uri): Long = runCatching {
+        app.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.SIZE), null, null, null)
+            ?.use { cursor -> if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getLong(0) else 0L }
+    }.getOrDefault(0L)
+
     /** Adds files to the queue without starting anything: probe each one first. */
     fun addFiles(uris: List<Uri>, names: List<String?> = emptyList()) = viewModelScope.launch {
         val app = getApplication<Application>()
         _state.update { it.copy(probing = true, error = null) }
         val added = mutableListOf<QueueJob>()
         uris.forEachIndexed { index, uri ->
-            val displayName = names.getOrNull(index)
+            val picked = names.getOrNull(index)
             val job = withContext(Dispatchers.IO) {
                 runCatching {
-                    val name = displayName ?: uri.lastPathSegment.orEmpty().substringAfterLast('/')
+                    val name = picked ?: displayName(app, uri) ?: uri.lastPathSegment.orEmpty().substringAfterLast('/')
                     val ext = name.substringAfterLast('.', "bin")
                     val target = File(app.cacheDir, "input-${System.currentTimeMillis()}-$index.$ext")
                     app.contentResolver.openInputStream(uri)!!.use { input ->
@@ -358,7 +372,7 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
                         file = target,
                         name = name.ifBlank { target.name },
                         kind = kind,
-                        sizeBytes = target.length(),
+                        sizeBytes = declaredSize(app, uri).takeIf { it > 0 } ?: target.length(),
                         durationMs = info.durationMs,
                     )
                 }.getOrElse { e ->
@@ -378,10 +392,25 @@ class MorphoViewModel(app: Application) : AndroidViewModel(app) {
             added += job
         }
         _state.update { current ->
+            // The format row needs a format: fall back to the default in settings, then to
+            // the first container this kind of file can use.
+            val kind = added.firstOrNull()?.kind ?: Kind.VIDEO
+            val containers = if (current.containers.isEmpty()) Catalog.outputs(kind) else current.containers
+            val preferred = Prefs.defaultContainer(app)
+            val container = current.container
+                ?: containers.firstOrNull { it.id == preferred }
+                ?: containers.firstOrNull()
             current.copy(
                 probing = false,
                 jobs = current.jobs + added,
                 activeJobId = current.activeJobId ?: added.firstOrNull()?.id,
+                kind = kind,
+                containers = containers,
+                container = container,
+                videoCodecs = current.videoCodecs.ifEmpty { container?.let { Catalog.videoFor(it) }.orEmpty() },
+                videoCodec = current.videoCodec ?: container?.let { Catalog.videoFor(it).firstOrNull() },
+                audioCodecs = current.audioCodecs.ifEmpty { container?.let { Catalog.audioFor(it) }.orEmpty() },
+                audioCodec = current.audioCodec ?: container?.let { Catalog.audioFor(it).firstOrNull() },
             )
         }
     }

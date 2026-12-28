@@ -105,4 +105,7 @@
     <string name="stage_video">Converting video</string>
     <string name="pick_destination">Choose where the results go</string>
     <string name="advanced_options">Advanced options</string>
+    <string name="section_output">Output</string>
+    <string name="section_timing">Timing</string>
+    <string name="section_subtitles">Subtitles</string>
 </resources>

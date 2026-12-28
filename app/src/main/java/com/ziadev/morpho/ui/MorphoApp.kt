@@ -263,7 +263,7 @@ private fun Picker(
 @Composable
 internal fun OutputSection(vm: MorphoViewModel, state: UiState) {
     val container = state.container ?: return
-    Section("Output") {
+    Section(stringResource(R.string.section_output)) {
         Picker(
             label = stringResource(R.string.container),
             value = container.label,
@@ -311,7 +311,7 @@ internal fun OutputSection(vm: MorphoViewModel, state: UiState) {
 
 @Composable
 internal fun TimingSection(vm: MorphoViewModel, state: UiState) {
-    Section("Timing") {
+    Section(stringResource(R.string.section_timing)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedTextField(
                 value = state.trimStart,
@@ -353,7 +353,7 @@ internal fun SubtitleSection(
     onPickSubtitle: () -> Unit,
     onPickFont: () -> Unit,
 ) {
-    Section("Subtitles") {
+    Section(stringResource(R.string.section_subtitles)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Switch(checked = state.burnSubtitles, onCheckedChange = vm::setBurnSubtitles)
             Spacer(Modifier.width(12.dp))

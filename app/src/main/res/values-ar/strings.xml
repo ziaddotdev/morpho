@@ -105,4 +105,7 @@
     <string name="stage_video">تحويل الفيديو</string>
     <string name="pick_destination">اختار مكان حفظ الناتج</string>
     <string name="advanced_options">خيارات متقدمة</string>
+    <string name="section_output">الإخراج</string>
+    <string name="section_timing">التوقيت</string>
+    <string name="section_subtitles">الترجمة</string>
 </resources>

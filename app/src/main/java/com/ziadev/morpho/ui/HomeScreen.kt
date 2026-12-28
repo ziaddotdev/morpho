@@ -39,7 +39,9 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -64,6 +66,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ziadev.morpho.R
+import com.ziadev.morpho.core.Catalog
 import com.ziadev.morpho.core.Kind
 import java.util.Locale
 
@@ -91,6 +94,9 @@ private fun SectionHeader(title: String, trailing: String? = null) {
         }
     }
 }
+
+/** A run that must read left-to-right inside an Arabic line: LRI ... PDI. */
+private fun ltr(text: String): String = "\u2066$text\u2069"
 
 private fun sizeText(bytes: Long): String = when {
     bytes <= 0 -> ""
@@ -120,9 +126,23 @@ fun HomeScreen(
     var tab by rememberSaveable { mutableStateOf(0) }
     val active = state.jobs.firstOrNull { it.id == state.activeJobId } ?: state.jobs.firstOrNull()
 
-    Scaffold(
-        bottomBar = {
-            NavigationBar {
+    // No Scaffold in here: the outer one already owns the system bar insets, and a second
+    // one gave the navigation bar zero inset, which pushed its labels off the screen.
+    Column(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f)) {
+            AnimatedContent(
+                targetState = tab,
+                transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(160)) },
+                label = "tab",
+            ) { which ->
+                if (which == 0) {
+                    ConvertTab(state, vm, active, onPickFiles, onPickSubtitle, onPickFont, onPickDestination, onOpenOutput, onShareOutput)
+                } else {
+                    QueueTab(state, vm, onPickFiles, onPickDestination)
+                }
+            }
+        }
+        NavigationBar {
                 NavigationBarItem(
                     selected = tab == 0,
                     onClick = { tab = 0 },
@@ -135,21 +155,6 @@ fun HomeScreen(
                     icon = { Icon(Icons.Filled.MusicNote, contentDescription = null) },
                     label = { Text(stringResource(R.string.tab_queue)) },
                 )
-            }
-        },
-    ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
-            AnimatedContent(
-                targetState = tab,
-                transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(160)) },
-                label = "tab",
-            ) { which ->
-                if (which == 0) {
-                    ConvertTab(state, vm, active, onPickFiles, onPickSubtitle, onPickFont, onPickDestination, onOpenOutput, onShareOutput)
-                } else {
-                    QueueTab(state, vm, onPickFiles, onPickDestination)
-                }
-            }
         }
     }
 }
@@ -182,7 +187,7 @@ private fun ConvertTab(
             status == JobStatus.FAILED -> FailedState(active, vm, onPickFiles)
             else -> SelectedState(active, state, vm, onPickFiles, onPickSubtitle, onPickFont, onPickDestination)
         }
-        Spacer(Modifier.height(Space.md))
+        Spacer(Modifier.height(Space.xl))
     }
 }
 
@@ -203,11 +208,11 @@ private fun EmptyState(onPick: () -> Unit) {
                     .background(MaterialTheme.colorScheme.secondaryContainer),
                 contentAlignment = Alignment.Center,
             ) {
-                Image(
-                    painter = painterResource(R.mipmap.ic_launcher_foreground),
+                Icon(
+                    Icons.Filled.Movie,
                     contentDescription = null,
-                    colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSecondaryContainer),
-                    modifier = Modifier.size(34.dp),
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.size(28.dp),
                 )
             }
             Text(
@@ -254,6 +259,7 @@ private fun Chip(text: String, tone: Color = MaterialTheme.colorScheme.surfaceCo
 
 /* ---------- 2. a file, ready to go ---------- */
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SelectedState(
     job: QueueJob,
@@ -265,7 +271,7 @@ private fun SelectedState(
     onPickDestination: () -> Unit,
 ) {
     var advanced by rememberSaveable { mutableStateOf(false) }
-    SectionHeader(stringResource(R.string.file_section), stringResource(R.string.change))
+    SectionHeader(stringResource(R.string.file_section))
     FlatCard {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
             FileTile(job.kind)
@@ -274,8 +280,8 @@ private fun SelectedState(
                 Text(
                     listOfNotNull(
                         stringResource(if (job.kind == Kind.AUDIO) R.string.audio_word else R.string.video_word),
-                        sizeText(job.sizeBytes).ifBlank { null },
-                        durationText(job.durationMs).ifBlank { null },
+                        sizeText(job.sizeBytes).ifBlank { null }?.let(::ltr),
+                        durationText(job.durationMs).ifBlank { null }?.let(::ltr),
                     ).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -285,13 +291,47 @@ private fun SelectedState(
         }
     }
     SectionHeader(stringResource(R.string.output_format_section))
-    FlatCard {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+    var pickFormat by rememberSaveable { mutableStateOf(false) }
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+        modifier = Modifier.fillMaxWidth().clickable { pickFormat = true },
+    ) {
+        Row(
+            modifier = Modifier.padding(Space.md),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Space.sm),
+        ) {
             Column(Modifier.weight(1f)) {
-                Text(state.container?.label ?: "—", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    state.container?.label ?: Catalog.outputs(job.kind).firstOrNull()?.label ?: "",
+                    style = MaterialTheme.typography.titleMedium,
+                )
                 Text(stringResource(R.string.format_plays_everywhere), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+    if (pickFormat) {
+        ModalBottomSheet(onDismissRequest = { pickFormat = false }) {
+            Column(Modifier.fillMaxWidth().padding(bottom = Space.lg)) {
+                Catalog.outputs(job.kind).forEach { container ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { vm.chooseContainer(container); pickFormat = false }
+                            .padding(horizontal = Space.md, vertical = Space.md),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(container.label, style = MaterialTheme.typography.bodyLarge)
+                        if (container.id == state.container?.id) {
+                            Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
+            }
         }
     }
     Row(
@@ -347,8 +387,8 @@ private fun RunningState(job: QueueJob, vm: MorphoViewModel) {
                     Text(
                         listOfNotNull(
                             stringResource(if (job.kind == Kind.AUDIO) R.string.audio_word else R.string.video_word),
-                            sizeText(job.sizeBytes).ifBlank { null },
-                            durationText(job.durationMs).ifBlank { null },
+                            sizeText(job.sizeBytes).ifBlank { null }?.let(::ltr),
+                            durationText(job.durationMs).ifBlank { null }?.let(::ltr),
                         ).joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -575,7 +615,7 @@ private fun QueueRow(job: QueueJob, active: Boolean, onClick: () -> Unit) {
                     Text(
                         listOfNotNull(
                             stringResource(if (job.kind == Kind.AUDIO) R.string.audio_word else R.string.video_word),
-                            sizeText(job.sizeBytes).ifBlank { null },
+                            sizeText(job.sizeBytes).ifBlank { null }?.let(::ltr),
                         ).joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
